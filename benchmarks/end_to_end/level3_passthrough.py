@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from suncet_processing_pipeline import metadata_managers
 from suncet_processing_pipeline.run_provenance import ProcessingRunProvenance
+from suncet_processing_pipeline.product_version import stamp_data_release
 
 
 _LEVEL2_VALUES = {"2", "2.0", "L2", "LEVEL2"}
@@ -216,6 +217,7 @@ class BenchmarkLevel3PassThrough:
                 "File generation time in UTC",
             )
             header["PROCSTAT"] = (self.product_status, "Processing maturity")
+            stamp_data_release(header)
             header["L2PARENT"] = input_file.name
             header["BMRKONLY"] = (True, "Benchmark-only Level 3 adapter")
             header["L3PASS"] = (True, "Level 3 array passed through unchanged")

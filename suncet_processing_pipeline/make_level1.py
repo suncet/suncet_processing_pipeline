@@ -18,6 +18,7 @@ from suncet_processing_pipeline.level1_orientation import (
 )
 from suncet_processing_pipeline import config_parser
 from suncet_processing_pipeline.spacecraft_time import combine_spacecraft_time_seconds
+from suncet_processing_pipeline.product_version import stamp_data_release
 
 
 CSIE_GEOMETRY_FIELDS = (
@@ -534,6 +535,7 @@ class Level1:
             header["BUNIT"] = ("DN / s", "Primary-array units")
             header["PIPEVERS"] = (str(self.config.version_pipeline), "Pipeline version")
             header["L1STATUS"] = ("PROVISIONAL", "First-light calibration remains pending")
+            stamp_data_release(header, pipeline_schema=self.config.version_pipeline)
             header["EXPNORM"] = (True, "DN normalized by effective exposure")
             if csie_metadata_indicates_composite(metadata):
                 header["EXPMASK"] = ("ICM_CIRCLE", "Inner/outer exposure mask")

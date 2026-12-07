@@ -26,6 +26,7 @@ from suncet_processing_pipeline import config_parser
 from suncet_processing_pipeline import metadata_managers
 from suncet_processing_pipeline import suncet_deconv
 from suncet_processing_pipeline.data_paths import data_path
+from suncet_processing_pipeline.product_version import data_product_version, stamp_data_release
 from suncet_processing_pipeline.run_provenance import (
     ProcessingRunProvenance,
     resolved_config_snapshot,
@@ -36,7 +37,8 @@ from suncet_processing_pipeline.run_provenance import (
 class Level2:
     """Apply PSF deconvolution at the Level 1 -> Level 2 boundary."""
 
-    EXPECTED_IMAGE_SHAPE = (750, 1000)
+    EXPECTED_IMAGE_SHAPE = (752, 1000)
+    SUPPORTED_IMAGE_SHAPES = ((752, 1000), (1000, 752), (750, 1000))
     DEFAULT_FLUX_RATIO_TOLERANCE = 0.05
     DECONVOLUTION_BACKENDS = ("numpy", "cupy")
 
@@ -196,6 +198,15 @@ class Level2:
             "schema_version": 1,
             "product_stage": "level2_psf_deconvolution",
             "correction_factor": float(self.correction_factor),
+            "psf_grid_policy": {
+                "default_rows_columns": [752, 1000],
+                "native_readout_rows_columns": [1000, 752],
+                "native_mapping": "transpose both model PSFs; preserve image pixels",
+                "diffraction_crop_rows": [124, 876],
+                "legacy_fixture_rows_columns": [750, 1000],
+                "legacy_diffraction_crop_rows": [125, 875],
+                "orientation_status": "provisional model axis convention",
+            },
             "components": {
                 "diffraction_psf": self._calibration_file_record(
                     self.diffraction_psf_file
@@ -316,10 +327,10 @@ class Level2:
             raise ValueError(
                 f"Level 2 requires a two-dimensional primary image, got {data.shape}"
             )
-        if data.shape != self.EXPECTED_IMAGE_SHAPE:
+        if data.shape not in self.SUPPORTED_IMAGE_SHAPES:
             raise ValueError(
-                "Level 2 deconvolution is calibrated for detector shape "
-                f"{self.EXPECTED_IMAGE_SHAPE}, got {data.shape}"
+                "Level 2 deconvolution supports detector shapes "
+                f"{self.SUPPORTED_IMAGE_SHAPES}, got {data.shape}"
             )
         if not np.all(np.isfinite(data)):
             raise ValueError(f"Input image contains non-finite values: {input_file}")
@@ -337,7 +348,7 @@ class Level2:
 
         output_file = (
             Path(output_dir)
-            / f"{input_file.stem}_level2_v{self.config.version}.fits"
+            / f"{input_file.stem}_level2_v{data_product_version()}.fits"
         )
         with self._reserve_output(output_file):
             l1_data = self._load_input_data(input_file)
@@ -547,7 +558,13 @@ class Level2:
         )
         header["ORIGIN"] = ("JHU/APL", "Institution responsible for this product")
         header["PROCSTAT"] = (self.product_status, "Processing maturity")
+        stamp_data_release(header, pipeline_schema=self.config.version)
         header["DECONV"] = (True, "PSF deconvolution applied")
+        header["PSFGRID"] = (f"{data.shape[0]}x{data.shape[1]}", "PSF array rows x columns")
+        header["PSFAXIS"] = (
+            "TRANSPOSE" if data.shape == (1000, 752) else "MODEL",
+            "Provisional model-to-image PSF axis mapping",
+        )
         header["DECONVCF"] = (
             self.correction_factor,
             "Deconvolution correction factor",

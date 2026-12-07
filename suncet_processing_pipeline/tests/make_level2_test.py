@@ -206,7 +206,7 @@ def test_provisional_synthetic_handoff_header_and_checksums(tmp_path, monkeypatc
         assert header["L0PARENT"] == input_path.name
         assert header["TELAPSE"] == 15.0
         assert header["IMAGEW"] == 1000
-        assert header["IMAGEH"] == 750
+        assert header["IMAGEH"] == 752
         assert header["DIFPSF"] == "diffraction.fits"
         assert header["SCATPSF"] == "scatter.fits"
         assert header["SPECFIL"] == "spectrum.genx"
@@ -311,6 +311,8 @@ def test_level2_prepares_deconvolution_once_per_directory_run(
     application_calls = []
 
     class FakePreparedDeconvolver:
+        image_shape = make_level2.Level2.EXPECTED_IMAGE_SHAPE
+
         def apply(self, data):
             application_calls.append(data)
             return data
@@ -453,7 +455,7 @@ def test_level2_rejects_unexpected_detector_shape(tmp_path, monkeypatch):
         "apply_deconv",
         lambda *_args, **_kwargs: pytest.fail("deconvolution must not run"),
     )
-    with pytest.raises(ValueError, match="calibrated for detector shape"):
+    with pytest.raises(ValueError, match="supports detector shapes"):
         processor.run(input_path, tmp_path / "output")
 
 
@@ -530,3 +532,17 @@ def test_metadata_contract_rejects_invalid_named_minimum_level(tmp_path):
             definition_path,
             2,
         )
+
+
+@pytest.mark.parametrize('shape', [(752, 1000), (1000, 752), (750, 1000)])
+def test_supported_detector_grids_preserve_pixels_and_metadata(tmp_path, monkeypatch, shape):
+    source = tmp_path / 'input.fits'
+    original = _write_input(source, level=1, shape=shape)
+    processor = _level2(tmp_path)
+    monkeypatch.setattr(make_level2.suncet_deconv, 'apply_deconv', lambda data, *a, **kw: data)
+    output = processor.run(source, tmp_path / 'output')[0]
+    with fits.open(output, checksum=True) as hdul:
+        np.testing.assert_array_equal(hdul[0].data, original)
+        assert hdul[0].header['PSFGRID'] == f'{shape[0]}x{shape[1]}'
+        assert hdul[0].header['PSFAXIS'] == ('TRANSPOSE' if shape == (1000, 752) else 'MODEL')
+        assert hdul[0].verify_checksum() == 1

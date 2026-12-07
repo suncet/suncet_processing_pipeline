@@ -30,10 +30,15 @@ normalization only rather than the complete future Level 1 calibration chain.
 ## FITS interface
 
 - One two-dimensional image in the primary HDU.
-- The accepted detector array shape is exactly `(750, 1000)` in NumPy
-  `(row, column)` order. The writer rejects an input of any other shape and
-  rejects a deconvolution result that changes shape, because retaining the
-  upstream WCS after a shape change would be incorrect.
+- The default detector array shape is `(752, 1000)` in NumPy `(row, column)`
+  order. Native CSIE readout `(1000, 752)` is also supported; both provisional
+  model PSFs are transposed onto that grid, without transposing, resampling, or
+  cropping the image. Historical `(750, 1000)` synthetic fixtures retain their
+  original PSF preparation. Other shapes and shape-changing results are rejected.
+  `PSFGRID` and `PSFAXIS` record the chosen grid and provisional axis convention.
+  The diffraction model retains 752 central rows of its 1000-square binned grid
+  instead of the historical 750; the scatter model is prepared on the same grid.
+  Flight verification of the optical-model orientation remains calibration work.
 - Floating-point pixel values; negative values are permitted after inverse
   filtering and must not be clipped by Level 3.
 - The source pixel grid and helioprojective WCS are retained. No Level 3

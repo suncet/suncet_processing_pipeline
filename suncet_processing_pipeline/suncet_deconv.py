@@ -23,9 +23,9 @@ import sunpy.io.special.genx
 
 
 _DIFFRACTION_REBIN_SHAPE = (1000, 1000)
-_DIFFRACTION_CROP_ROWS = slice(125, -125)
-_SCATTER_REBIN_SHAPE = (750, 1000)
-_SCATTER_CORE_INDEX = (375, 500)
+_DIFFRACTION_CROP_ROWS = slice(124, -124)
+_SCATTER_REBIN_SHAPE = (752, 1000)
+_SCATTER_CORE_INDEX = (376, 500)
 _DEFAULT_BACKEND = "numpy"
 _SUPPORTED_BACKENDS = (_DEFAULT_BACKEND, "cupy")
 
@@ -259,11 +259,12 @@ class DeconvolutionPlan:
             )
 
     def apply(self, image):
-        if self._prepared is None:
+        if self._prepared is None or self._prepared.image_shape != tuple(image.shape):
             self._prepared = prepare_deconv(
                 *self._calibration_arguments,
                 correction_factor=self._correction_factor,
                 backend=self.backend,
+                image_shape=image.shape,
             )
         return self._prepared.apply(image)
 
@@ -508,6 +509,7 @@ def prepare_deconv(
     correction_factor=0.4,
     *,
     backend=_DEFAULT_BACKEND,
+    image_shape=None,
 ):
     """Load calibration inputs and prepare reusable PSF FFT denominators.
 
@@ -523,6 +525,20 @@ def prepare_deconv(
     # 1.3 GB diffraction cube has been read and merged.
     backend = _normalize_backend(backend)
     array_module = _array_module_for_backend(backend)
+    target_shape = tuple(image_shape) if image_shape is not None else _SCATTER_REBIN_SHAPE
+    transpose_psf = target_shape == _SCATTER_REBIN_SHAPE[::-1]
+    if target_shape == _SCATTER_REBIN_SHAPE or transpose_psf:
+        crop_rows = _DIFFRACTION_CROP_ROWS
+        scatter_shape = _SCATTER_REBIN_SHAPE
+        core_index = _SCATTER_CORE_INDEX
+    elif target_shape == (750, 1000):
+        # Retain the historical synthetic fixture grid explicitly. Real images
+        # keep all 752 pixels; no image resampling or edge removal occurs here.
+        crop_rows = slice(125, -125)
+        scatter_shape = (750, 1000)
+        core_index = (375, 500)
+    else:
+        raise ValueError(f"Unsupported deconvolution image shape {target_shape}")
 
     with fits.open(diffraction_psf_file) as diffraction_psf, fits.open(
         scatter_psf_file
@@ -605,7 +621,7 @@ def prepare_deconv(
         # The factor of four and asymmetric padding/cropping behavior are inherited
         # science-algorithm conventions. Preserve them exactly in this cache refactor.
         diff_psf_rebinned_cropped = (
-            diff_psf_rebinned[_DIFFRACTION_CROP_ROWS, :] * 4.0
+            diff_psf_rebinned[crop_rows, :] * 4.0
         )
 
         scatter_data = scatter_psf[0].data
@@ -615,13 +631,13 @@ def prepare_deconv(
             )
         scatter_psf_rebinned = _rebin_interpolate(
             scatter_data,
-            _SCATTER_REBIN_SHAPE,
+            scatter_shape,
         )
         TIS = np.sum(scatter_psf_rebinned)
         if not np.isfinite(TIS):
             raise ValueError("Rebinned scatter PSF has a non-finite sum")
         scatter_psf_core = (1 - TIS) * correction_factor
-        scatter_psf_rebinned[_SCATTER_CORE_INDEX] = scatter_psf_core
+        scatter_psf_rebinned[core_index] = scatter_psf_core
         scatter_sum = np.sum(scatter_psf_rebinned)
         if not np.isfinite(scatter_sum) or scatter_sum == 0:
             raise ValueError("Scatter PSF must have a finite, non-zero sum")
@@ -629,10 +645,15 @@ def prepare_deconv(
         if not np.all(np.isfinite(scatter_psf_rebinned)):
             raise ValueError("Rebinned scatter PSF contains non-finite values")
 
-    if diff_psf_rebinned_cropped.shape != _SCATTER_REBIN_SHAPE:
+    if transpose_psf:
+        # Native CSIE readout has its long detector axis first. Express the
+        # provisional model on that grid, leaving the image and its WCS intact.
+        diff_psf_rebinned_cropped = diff_psf_rebinned_cropped.T
+        scatter_psf_rebinned = scatter_psf_rebinned.T
+    if diff_psf_rebinned_cropped.shape != target_shape:
         raise ValueError(
             "Prepared diffraction PSF must have detector shape "
-            f"{_SCATTER_REBIN_SHAPE}, got {diff_psf_rebinned_cropped.shape}"
+            f"{target_shape}, got {diff_psf_rebinned_cropped.shape}"
         )
     if scatter_psf_rebinned.shape != diff_psf_rebinned_cropped.shape:
         raise ValueError(
@@ -691,6 +712,7 @@ def apply_deconv(
             spec_file,
             correction_factor=correction_factor,
             backend=backend,
+            image_shape=np.shape(l1_data),
         )
     else:
         if isinstance(deconvolver, DeconvolutionPlan):

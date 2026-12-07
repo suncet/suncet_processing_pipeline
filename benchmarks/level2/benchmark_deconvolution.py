@@ -461,6 +461,7 @@ def _run_workload(
                 arguments.spectrum_file,
                 correction_factor=arguments.correction_factor,
                 backend=arguments.backend,
+                image_shape=image.shape,
             )
             prepared.synchronize()
 

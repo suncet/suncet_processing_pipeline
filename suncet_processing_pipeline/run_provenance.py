@@ -154,6 +154,7 @@ def resolved_config_snapshot(config: object, data_root: Path) -> dict[str, objec
         "save_jpeg2000",
         "also_save_csie_meta_json",
         "version_pipeline",
+        "version_data",
         "version_bus",
         "version_csie",
         "version_dsps",

@@ -2,6 +2,7 @@ import os
 import configparser
 import json
 import astropy.units as u
+from suncet_processing_pipeline.product_version import data_product_version
 
 from suncet_processing_pipeline.data_paths import (
     get_data_root,
@@ -49,6 +50,7 @@ class Config:
         # Older specialized configs predate the standalone DSPS CTDB, so let
         # them continue to follow the bus version and nested-decoder fallback.
         self.version_pipeline = structure["version_pipeline"]
+        self.version_data = data_product_version()
         self.version_bus = structure["version_bus"]
         self.version_csie = structure["version_csie"]
         self.version_dsps = structure.get("version_dsps", fallback=self.version_bus)

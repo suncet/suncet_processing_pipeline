@@ -1,0 +1,12 @@
+{
+  "data_product_version": "0.1.0",
+  "status": "PROVISIONAL",
+  "scope": "Initial preflight Level 1-3 test processing release",
+  "metadata_definition": "suncet_metadata_definition_v1.0.4dev-FITS.csv",
+  "calibration_status": "Development assets; not a flight calibration release",
+  "processing": {
+    "level1": "Effective-exposure DN/s normalization and available lossless coarse orientation; detector calibration incomplete",
+    "level2": "Provisional diffraction/scatter inverse filter; full 752-pixel detector extent, native axes, and legacy 750-pixel fixtures",
+    "level3": "Explicit benchmark pass-through only; no production geometric correction"
+  }
+}

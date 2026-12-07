@@ -459,7 +459,7 @@ def test_cupy_plan_is_lazy_and_forwards_backend(tmp_path, monkeypatch):
     assert preparation_calls == [
         (
             calibration_paths,
-            {"correction_factor": 0.4, "backend": "cupy"},
+            {"correction_factor": 0.4, "backend": "cupy", "image_shape": (2, 3)},
         )
     ]
     np.testing.assert_array_equal(actual, image)
@@ -479,3 +479,52 @@ def test_apply_deconv_rejects_backend_mismatch(tmp_path):
             deconvolver=plan,
             backend="numpy",
         )
+
+
+def test_flight_psf_grid_preserves_full_extent_and_transpose_equivalence(tmp_path, monkeypatch):
+    paths = _write_small_calibrations(tmp_path)
+    _patch_genx(monkeypatch)
+    # Keep calibration preparation deterministic and well-conditioned: one
+    # centered diffraction impulse and a weak scatter pedestal.
+    def calibration_grid(array, shape):
+        grid = np.full(shape, 1e-10)
+        if shape == (1000, 1000):
+            grid[:] = 0
+            grid[500, 500] = 0.25  # historical preparation multiplies by four
+        return grid
+    monkeypatch.setattr(suncet_deconv, '_rebin_interpolate', calibration_grid)
+    landscape = suncet_deconv.prepare_deconv(*paths)
+    native = suncet_deconv.prepare_deconv(*paths, image_shape=(1000, 752))
+    assert landscape.image_shape == (752, 1000)
+    assert native.image_shape == (1000, 752)
+    rng = np.random.default_rng(25)
+    data = rng.uniform(1, 10, (752, 1000))
+    # Nonzero edges catch accidental loss of the two added detector rows.
+    data[0, :] = 100
+    data[-1, :] = 200
+    result = landscape.apply(data)
+    transposed = native.apply(data.T)
+    assert result.shape == data.shape
+    np.testing.assert_allclose(transposed, result.T, rtol=1e-11, atol=1e-10)
+    assert np.isfinite(result).all()
+    legacy = suncet_deconv.prepare_deconv(*paths, image_shape=(750, 1000))
+    assert legacy.image_shape == (750, 1000)
+
+
+def test_plan_rebuilds_when_image_axes_change(tmp_path, monkeypatch):
+    paths = _write_small_calibrations(tmp_path)
+    seen = []
+    class FakePrepared:
+        def __init__(self, shape):
+            self.image_shape = shape
+        def apply(self, image):
+            assert image.shape == self.image_shape
+            return image.copy()
+    def prepare(*args, image_shape, **kwargs):
+        seen.append(tuple(image_shape))
+        return FakePrepared(tuple(image_shape))
+    monkeypatch.setattr(suncet_deconv, 'prepare_deconv', prepare)
+    plan = suncet_deconv.DeconvolutionPlan(*paths)
+    for shape in [(752, 1000), (752, 1000), (1000, 752)]:
+        plan.apply(np.ones(shape))
+    assert seen == [(752, 1000), (1000, 752)]
