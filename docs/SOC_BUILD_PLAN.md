@@ -771,6 +771,18 @@ directory and filename conventions, release authority, revision handling,
 public documentation, alerting, and recovery. Public hosting on APL
 infrastructure remains outside the initial SOC build.
 
+The mission PI confirmed the Dual-SPS NASA delivery commitment on 2026-11-03:
+one cumulative mission-history HDF5 time series per delivered level and
+processing version, named
+`suncet_dualsps_levelN_YYYYMMDD_HHMMSSZ_mission_length_vMAJOR.MINOR.PATCH.h5`.
+The timestamp is the fixed mission start. See the
+[Dual-SPS delivery contract](DATA_PRODUCT_VERSIONING.md#dual-sps-mission-history-delivery-contract)
+for coverage, naming, versioning, and the distinction from telescope products.
+Remaining work includes the dataset/calibration schema, validated complete
+APID 35 decoding, the HDF5 writer, safe cumulative-file replacement, and LASP
+large-file support beyond the 10 MB workaround. None of these is implied to be
+complete by the telescope test publication.
+
 ### 11. Establish the public SatNOGS mission presence — in progress
 
 Register SunCET and its UHF transmitter before launch, validate reception with
@@ -852,8 +864,45 @@ end-to-end display/time-policy validation remain before operational acceptance.
 
 ## Immediate next action
 
-Refresh and verify the authoritative private CTDB snapshot covering the active
-bus `2.0.5`, CSIE `1.1.9`, and DSPS `6.09` versions before the next decode.
+On 2026-12-07, bus `2.0.7` and Level 0.5/database version `2.0.7` became
+the Mac and Jetson processing defaults. The Jetson's
+`test-processing/runtime-f10a208-20261029` loaded all three selected decoders
+after its refreshed 1,702-file private CTDB snapshot passed exact verification.
+See the [flight software history](FLIGHT_SOFTWARE_HISTORY.md) for decoder
+selection when reprocessing older captures.
+
+The 2026-11-12 refresh installed bus `2.0.6`, CSIE `1.1.11`, and the replacement
+DSPS `6.09` decoder. All 1,684 authoritative CTDB files match between the Mac
+and Jetson, and the Jetson preflight snapshot was replaced after verification.
+Bus/CSIE packet definitions and decoder code are unchanged from their preceding
+versions (the CSIE XML generation date changed). The Mac defaults and the
+Jetson's `test-processing/runtime-f10a208-20261029` runtime selected these versions
+with Level 0.5/database schema `2.0.6`. The historical editable Jetson checkout
+was not upgraded; use the verified processing runtime for current decodes.
+
+The DSPS replacement corrects its timestamp layout and padded trailer location.
+An isolated Mac diagnostic reprocess of all 16 TVAC-2 X-band files recovered
+485,910 structural APID 35 candidates (429,020 distinct byte sequences), but
+none passed the existing packet-checksum validator. Every revised decoder
+checksum field matched the stored trailer; that is extraction, not validation.
+Tom Woods's November 4 checksum email supplies the flight-source contract.
+A subsequent diagnostic reconstruction of the native scalar byte layout,
+with a little-endian stored checksum, validates 485,429 of those candidates
+(99.901%); 481 still fail. This isolates the generic validator's byte-layout
+assumption as the main issue. The dedicated APID 35 production validation path
+is now installed on the Mac and in the Jetson processing runtime. It derives
+scalar widths from private codegen, rejects unsupported layouts and failed
+checksums, and preserves raw packets. The Mac regression suite passes 108 tests;
+the deployed Jetson runtime verifies 32 passing and 32 failing real candidates,
+rejects 496 one-bit mutations, and decodes passing rows with validated flags.
+Earlier diagnostic exports remain unchanged; the strict TVAC-2 reprocess uses
+a separate schema-2.0.6 database. Reprocessing all 16 original files accepted
+and decoded 485,429 DSPS packets with checksum bypass disabled; every stored
+row has both packet and trailer validation flags set. The 481 failing
+structural candidates remain excluded.
+Private packet examples, decoder backups, manifests, and diagnostic outputs
+remain outside tracked/public products.
+
 Validate a separately approved manifest-gated Dropbox product push, then share
 the explicitly provisional Level 2 bundle with the Level 3 developer together
 with its contract and checksum list. Confirm the first 30-day source lifecycle

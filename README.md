@@ -33,8 +33,19 @@ X-band, UHF/Hydra, and debug-hardline ingest; CTDB telemetry decoding; direct
 DuckDB storage; CSIE image reconstruction; incremental X-band operation; and
 processing provenance. The software release version comes from the repository
 `version` file. It is deliberately independent of `version_pipeline`, currently
-`2.0.2`, which identifies the Level 0.5 output/database schema and must change
-when a CTDB or flight-software change would make those outputs incompatible.
+`2.0.7`, which identifies the Level 0.5 output/database version. During
+prelaunch testing it advances when a selected CTDB or flight-software version
+changes so the database records a single version set.
+
+Use the [flight software and decoder history](docs/FLIGHT_SOFTWARE_HISTORY.md)
+to choose CTDB versions for historical captures.
+
+Published Level 1–3 test products use a separate data-processing release,
+configured centrally in `config_files/data_release.json` (currently `0.1.0`,
+provisional). FITS `DATAVERS`, `SWVERS`, and `L0SCHEMA` distinguish the data
+release, software release, and decoded-output schema. See the
+[data-product version policy](docs/DATA_PRODUCT_VERSIONING.md) for release bumps,
+publication naming, and the separate metadata, calibration, and CTDB versions.
 
 Later science levels are not part of the production-ready `1.0.0` claim. Level
 1 remains incomplete because its detector and radiometric corrections require
@@ -362,20 +373,39 @@ a diagnostic run).
 
 ### Temporary telemetry-definition compatibility
 
-One current wire format differs from its authoritative CTDB description:
+The private bus CTDB 2.0.5 includes the compiler tail-padding correction
+confirmed by FSW on 2026-11-04. APIDs 40, 46, 52, 62, and 70 contain
+respectively 2, 4, 2, 4, and 2 zero padding bytes immediately before the
+separately appended Fletcher-32 checksum. The CSV definitions, XTCE entries,
+packet-size summary, and generated Python decoder agree with the captured
+68-, 88-, 70-, 112-, and 36-byte packets. Existing payload field offsets are
+unchanged, and normal packet checksum validation remains required. Processing
+schema 2.0.4 separates these corrected decodes from earlier test databases.
+
+DSPS uses a separate checksum byte-layout contract:
 
 - APID 35 (`dsps_data`) is emitted as a 124-byte packet but is absent from the
-  bus CTDB packet and telemetry tables. DSPS CTDB v6.09 instead exposes the
-  prefix decoder as `DSPS_PASS` and describes 122 bytes. Level 0.5 decodes only
-  that known prefix, preserves the extra two bytes and four-byte trailer as raw
-  hex, and marks the result provisional. It does not claim that the generated
-  checksum field or unavailable engineering-unit conversions are valid. A
-  complete authoritative APID 35 product requires corrected CTDB packet and
-  field definitions.
+  bus CTDB packet and telemetry tables. The replacement DSPS v6.09
+  `DSPS_PASS` decoder supplied in November 2026 corrects the secondary-time
+  layout and accounts for the two padding bytes before the four-byte trailer.
+  Level 0.5 derives the scalar widths from that private codegen and reconstructs
+  the native instrument bytes in a temporary checksum buffer. The CCSDS primary
+  header stays big-endian, multi-byte telemetry scalars return to little-endian
+  memory order, and header/padding participate in Fletcher-32 over big-endian
+  16-bit words. The stored checksum is read little-endian. The received packet
+  and ordinary telemetry fields are not modified. This follows the flight source
+  supplied in the November 4 checksum email and was verified against TVAC-2.
+  Missing/unsupported private layouts and checksum failures are rejected, with
+  no generic-checksum fallback for APID 35. Older prefix codegen remains usable
+  only for explicitly unvalidated diagnostics. Engineering-unit conversions
+  remain dependent on the supplied private conversion helpers.
 
-CSIE CTDB v1.1.9 defines the complete 444-byte APID 537 packet, including its
-two padding bytes and correctly positioned Fletcher-32 trailer; no CSIE wire-
-length compatibility path remains in the pipeline.
+CSIE CTDB v1.1.9 introduced the complete 444-byte APID 537 packet, including
+its two padding bytes and correctly positioned Fletcher-32 trailer; no CSIE
+wire-length compatibility path remains in the pipeline. The current default is
+CSIE CTDB v1.1.11, alongside bus v2.0.7 and DSPS v6.09. Bus v2.0.7 uses the
+same packet definitions and decoder code as v2.0.6. Level 0.5 database version
+2.0.7 records the new bus version separately from the v2.0.6 test products.
 
 For example:
 
@@ -427,6 +457,14 @@ $ pytest -v
 | 2 | Images with point-spread-function deconvolution | Provisional implementation tested with synthetic/calibration fixtures |
 | 3 | Images with fine rotation, solar-north alignment, and sun-centering | Corrections await real solar data needed to measure residual recentering/rotation; benchmark pass-through only |
 | 4 | CME catalog, kinematics, plots, and movies | Provisional known-window implementation; continuous event discovery remains future work |
+
+Dual-SPS delivery uses a separate mission-history HDF5 time series per delivered
+level and processing version, containing the four SXR and four visible-light
+photodiode measurements at nominal 1 Hz plus derived quantities. The public
+basename is `suncet_dualsps_levelN_YYYYMMDD_HHMMSSZ_mission_length_vMAJOR.MINOR.PATCH.h5`,
+anchored to the fixed mission-start timestamp. The writer and cumulative
+publication workflow remain to be implemented; see the
+[delivery contract](docs/DATA_PRODUCT_VERSIONING.md#dual-sps-mission-history-delivery-contract).
 
 ## SunCET colormap
 

@@ -37,6 +37,11 @@ from pathlib import Path
 import numpy as np
 
 from suncet_processing_pipeline.config_parser import Config
+from suncet_processing_pipeline.dsps_checksum import (
+    DSPS_CHECKSUM_ALGORITHM,
+    DSPSChecksumLayout,
+    read_dsps_checksum_layout,
+)
 from suncet_processing_pipeline.make_telemetry_file import TelemetryProcessor
 from suncet_processing_pipeline.run_provenance import (
     ProcessingRunProvenance,
@@ -1527,15 +1532,23 @@ def csie_data_additive_checksum(row_payload: bytes) -> int:
     return int(words.sum(dtype=np.uint64)) & 0xFFFFFFFF
 
 
-def validate_packet_checksum(packet: bytes, apid: int) -> str | None:
+def validate_packet_checksum(
+    packet: bytes, apid: int, *, dsps_checksum_layout: DSPSChecksumLayout | None = None
+) -> str | None:
     """
     Return checksum algorithm name when ``packet`` validates, else None.
 
+    APID 35 requires its private scalar layout to reconstruct native DSPS bytes.
     APID 536 (CSIE_DATA) carries a U32 additive checksum over row bytes only. Other
     packet APIDs currently use the repo's Fletcher-32 validator over packet bytes up to
     but excluding the final 4 checksum bytes.
     """
     if len(packet) < 10:
+        return None
+    if apid == TEMP_DSPS_DATA_APID:
+        # Do not try generic endian alternatives if this specific contract fails.
+        if dsps_checksum_layout is not None and dsps_checksum_layout.validates(packet):
+            return DSPS_CHECKSUM_ALGORITHM
         return None
     stored_be = int.from_bytes(packet[-4:], "big")
     stored_le = int.from_bytes(packet[-4:], "little")
@@ -1778,6 +1791,7 @@ def record_playback_inner_packet(
     valid_records: list[tuple[int, bytes]],
     *,
     bypass_packet_checksums: bool = True,
+    dsps_checksum_layout: DSPSChecksumLayout | None = None,
 ) -> bool:
     """Recover and record the inner packet from one structurally valid playback wrapper."""
     wrapper_end = wrapper_at + wrapper_len
@@ -1821,7 +1835,9 @@ def record_playback_inner_packet(
         )
         return True
 
-    algorithm = validate_packet_checksum(inner_packet, inner_apid)
+    algorithm = validate_packet_checksum(
+        inner_packet, inner_apid, dsps_checksum_layout=dsps_checksum_layout
+    )
     if algorithm is None:
         _record_failed_packet(stats, inner_apid, inner_len)
         return False
@@ -1912,6 +1928,7 @@ def packetize_checksum_valid_ccsds(
     bypass_packet_checksums: bool = True,
     extract_playback_wrappers: bool = True,
     emit_packet_stream: bool = True,
+    dsps_checksum_layout: DSPSChecksumLayout | None = None,
 ) -> tuple[bytes, PacketizeStats]:
     """
     Recover structurally plausible CCSDS packets, dropping filler and invalid candidates.
@@ -1959,6 +1976,7 @@ def packetize_checksum_valid_ccsds(
                         stats,
                         valid_records,
                         bypass_packet_checksums=bypass_packet_checksums,
+                        dsps_checksum_layout=dsps_checksum_layout,
                     )
                     i += playback_len
                     continue
@@ -2001,7 +2019,9 @@ def packetize_checksum_valid_ccsds(
                     i += packet_len
                     continue
 
-                algorithm = validate_packet_checksum(packet, apid)
+                algorithm = validate_packet_checksum(
+                    packet, apid, dsps_checksum_layout=dsps_checksum_layout
+                )
                 consumed = packet_len
                 repaired_words = 0
                 if algorithm is None and apid == CSIE_DATA_APID:
@@ -2084,6 +2104,7 @@ def build_fixed_binary(
     spacecraft_id: int = DEFAULT_SPACECRAFT_ID,
     packetize_checksum_valid: bool = False,
     strip_out_of_phase_xband_artifacts: bool = True,
+    dsps_checksum_layout: DSPSChecksumLayout | None = None,
 ) -> tuple[bytes, FixStats]:
     """Run the first-stage cleaning pipeline and return the cleaned stream bytes."""
     if input_mode == INPUT_MODE_UHF:
@@ -2147,6 +2168,7 @@ def build_fixed_binary(
             payload_stream,
             valid_apids,
             bypass_packet_checksums=False,
+            dsps_checksum_layout=dsps_checksum_layout,
         )
     else:
         fixed = payload_stream
@@ -2994,34 +3016,51 @@ def decode_packet_records(
                         record.input_file_relative_path or "recovered_packet_in_memory",
                     )
                 decoder_stdout = decoder_output.getvalue().strip().replace("\n", " | ")
+                generated_fields = _decoder_object_fields(packet_object)
                 row.update(
                     _level0_5_output_fields(
-                        _decoder_object_fields(packet_object),
+                        generated_fields,
                         apid=record.apid,
                     )
                 )
                 if provisional_dsps_data:
-                    # Current APID 35 packets are 124 bytes, but the available
-                    # DSPS_PASS class describes only 122 bytes. Its fields
+                    # Older DSPS_PASS codegen describes only 122 bytes. Its fields
                     # through body[110:112] are read from the packet prefix; its
                     # "checksum" would consume the first two unknown tail
                     # bytes and half of the real four-byte trailer. Preserve
                     # both tail fields raw and never report that false value.
-                    row.pop("dsps_pass_checksum", None)
                     unknown_tail = record.packet[-6:-4]
                     unknown_tail_nonzero = unknown_tail != b"\x00\x00"
-                    row["dsps_data_schema_status"] = (
-                        "provisional_dsps_pass_prefix_112_bytes_"
-                        + (
-                            "unknown_tail_nonzero"
-                            if unknown_tail_nonzero
-                            else "unknown_tail_zero"
-                        )
+                    # The corrected v6.09 codegen explicitly reads the spare
+                    # and the actual trailer. Recognizing that layout does not
+                    # establish the checksum algorithm or validate the packet.
+                    corrected_layout = (
+                        generated_fields.get("REUSABLE_SPARE_16")
+                        == int.from_bytes(unknown_tail, "big")
+                        and generated_fields.get("dsps_pass_checksum")
+                        == int.from_bytes(record.packet[-4:], "big")
                     )
-                    row["dsps_data_unknown_tail_2bytes_hex"] = unknown_tail.hex()
-                    row["dsps_data_unknown_tail_nonzero"] = unknown_tail_nonzero
+                    if corrected_layout:
+                        # The instrument's stored checksum is little endian even
+                        # though codegen reads transported telemetry as big endian.
+                        row["dsps_pass_checksum"] = int.from_bytes(record.packet[-4:], "little")
+                        row["dsps_data_schema_status"] = (
+                            "generated_dsps_pass_padded_124_bytes"
+                        )
+                    else:
+                        row.pop("dsps_pass_checksum", None)
+                        row["dsps_data_schema_status"] = (
+                            "provisional_dsps_pass_prefix_112_bytes_"
+                            + (
+                                "unknown_tail_nonzero"
+                                if unknown_tail_nonzero
+                                else "unknown_tail_zero"
+                            )
+                        )
+                        row["dsps_data_unknown_tail_2bytes_hex"] = unknown_tail.hex()
+                        row["dsps_data_unknown_tail_nonzero"] = unknown_tail_nonzero
                     row["dsps_data_trailer_4bytes_hex"] = record.packet[-4:].hex()
-                    row["dsps_data_trailer_validated"] = False
+                    row["dsps_data_trailer_validated"] = bool(record.checksum_validated)
                     generated_eus = packet_class.__init__.__globals__.get("gen_eus")
                     row["dsps_data_eu_conversion_status"] = (
                         "generated_dsps_conversions_available"
@@ -5741,6 +5780,7 @@ def process_source_product(
         bypass_packet_checksums=not args.require_packet_checksums,
         extract_playback_wrappers=spec.input_mode == INPUT_MODE_XBAND,
         emit_packet_stream=False,
+        dsps_checksum_layout=read_dsps_checksum_layout(config),
     )
     print_packet_summary(packet_stats, apid_names)
 
@@ -6452,6 +6492,7 @@ def run(
         bypass_packet_checksums=not args.require_packet_checksums,
         extract_playback_wrappers=input_mode == INPUT_MODE_XBAND,
         emit_packet_stream=False,
+        dsps_checksum_layout=read_dsps_checksum_layout(config),
     )
     _finish_timed_phase(timings, "CCSDS packet recovery", phase_started)
     print_packet_summary(packet_stats, apid_names)

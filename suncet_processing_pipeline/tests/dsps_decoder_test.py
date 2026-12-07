@@ -140,3 +140,34 @@ def test_dsps_nested_ctdb_remains_supported(tmp_path):
 
     assert bundle.dsps_decoders.DSPS_PASS.helpers == ("nested", "nested")
     assert bundle.bus_pkts.BUS.source == "bus"
+
+
+def test_corrected_dsps_padding_and_trailer_do_not_imply_checksum_validation(tmp_path):
+    config = _config(tmp_path)
+    decoders = tmp_path / 'suncet_dsps_v6-09' / 'decoders'
+    decoders.mkdir(parents=True)
+    (decoders / 'gen_pkts.py').write_text(
+        'class DSPS_PASS:\n'
+        '    def __init__(self, packet, header, file_origin):\n'
+        "        self.REUSABLE_SPARE_16 = int.from_bytes(packet[-6:-4], 'big')\n"
+        "        self.dsps_pass_checksum = int.from_bytes(packet[-4:], 'big')\n"
+    )
+    packet = b'\x08\x23\xc0\x01\x00\x75' + b'\x00' * 112 + b'\x12\x34\x8f\xed\x3c\xa2'
+    record = PacketRecord(
+        packet_index=1, source_offset=0, apid=35, packet_len=124,
+        source='test', acceptance_mode='checksum_bypassed_structural',
+        checksum_validated=False, original_primary_header_endian='big',
+        primary_header_normalized=False, payload_16bit_words_swapped=False,
+        packet=packet,
+    )
+    stats = decode_packet_records_to_csv(
+        [record], config, {35: 'dsps_data'}, tmp_path / 'decoded'
+    )
+    with (stats.decoded_dir / 'decoded_apid_0035_dsps_data.csv').open(newline='') as f:
+        row = next(csv.DictReader(f))
+    assert stats.decoded_packets == 1
+    assert row['dsps_data_schema_status'] == 'generated_dsps_pass_padded_124_bytes'
+    assert int(row['dsps_pass_checksum']) == 0xA23CED8F
+    assert row['dsps_data_trailer_validated'] == 'False'
+    assert 'dsps_data_unknown_tail_2bytes_hex' not in row
+    assert 'REUSABLE_SPARE_16' not in row

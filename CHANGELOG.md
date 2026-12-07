@@ -6,6 +6,30 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 
 ## [Unreleased]
 
+### Changed
+
+* Default to bus FSW/CTDB 2.0.7 with the same packet definitions and decoders
+  as 2.0.6. Advance the Level 0.5 database version to 2.0.7 for test-phase
+  provenance.
+* Enable the DSPS v6.09 APID 35 checksum contract derived from flight source:
+  reconstruct native scalar byte order using the selected private decoder,
+  preserve the primary header, and compare the little-endian stored checksum.
+  Reject missing/unsupported layouts and failed checksums without a generic
+  fallback. Level 0.5/database schema 2.0.6 separates newly validated DSPS rows
+  from earlier products; published data-release versions are unchanged.
+* Select bus 2.0.6 and CSIE 1.1.11 with unchanged packet definitions, retain
+  DSPS 6.09 with its replacement decoder, and advance the Level 0.5 database
+  schema to 2.0.5. Recognize the corrected DSPS padding/trailer layout without
+  treating trailer extraction as checksum validation; preserve the older
+  provisional decoder fallback.
+* Advance the Level 0.5 schema to `version_pipeline` 2.0.4 for the private bus
+  2.0.5 CTDB correction confirmed by FSW on 2026-11-04: APIDs 40, 46, 52, 62,
+  and 70 include compiler-added zero padding before their appended Fletcher-32
+  checksums. Corrected telemetry is rebuilt into a separate versioned DuckDB.
+* The operational default now selects CSIE CTDB v1.1.10 for flight software in
+  use from 2026-10-19 onward, and advances the Level 0.5 processing schema to
+  `version_pipeline` 2.0.3 so prelaunch DuckDB products remain definition-aware.
+
 ## [1.0.0] - 2026-10-16
 
 ### Added
