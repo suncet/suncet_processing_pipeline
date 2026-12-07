@@ -116,6 +116,27 @@ def test_override_folder_discovers_all_supported_sources(tmp_path):
     ]
 
 
+def test_custom_uhf_prefix_uses_an_independent_route_ledger(tmp_path):
+    (tmp_path / "ccsds_hydra").write_bytes(b"h")
+    (tmp_path / "suncet-ops__capture.sctlm").write_bytes(b"o")
+
+    default_routes = discover_level0_routes(
+        tmp_path,
+        SimpleNamespace(input_mode="uhf", prefix=None),
+    )
+    oasis_routes = discover_level0_routes(
+        tmp_path,
+        SimpleNamespace(input_mode="uhf", prefix="suncet-ops__"),
+    )
+
+    assert [(route.route_id, route.prefix) for route in default_routes] == [
+        ("uhf", "ccsds")
+    ]
+    assert [(route.route_id, route.prefix) for route in oasis_routes] == [
+        ("uhf_suncet_ops", "suncet-ops__")
+    ]
+
+
 def test_default_plan_reprocesses_only_replaced_input(tmp_path):
     unchanged = tmp_path / "xbandDemod_unchanged.dat"
     replaced = tmp_path / "xbandDemod_replaced.dat"

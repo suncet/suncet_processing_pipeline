@@ -82,6 +82,16 @@ def _route_state_basename(route_id: str) -> str:
     return f"incremental_level0_{safe}_state.json"
 
 
+def _route_id_for_prefix(base_route_id: str, input_mode: str, prefix: str) -> str:
+    """Keep custom filename conventions in independent incremental ledgers."""
+    if prefix == _default_prefix(input_mode):
+        return base_route_id
+    safe_prefix = "".join(
+        character if character.isalnum() else "_" for character in prefix
+    ).strip("_")
+    return f"{base_route_id}_{safe_prefix or 'custom'}"
+
+
 def _safe_source_key(relative_path: str) -> str:
     return hashlib.sha256(relative_path.encode("utf-8")).hexdigest()[:16]
 
@@ -429,7 +439,12 @@ def _detected_routes(folder: Path, args: object) -> list[RouteSpec]:
         requested_mode = INPUT_MODE_AUTO
     if requested_mode != INPUT_MODE_AUTO:
         prefix = args.prefix or _default_prefix(requested_mode)
-        route = RouteSpec(requested_mode, folder, requested_mode, prefix)
+        route = RouteSpec(
+            _route_id_for_prefix(requested_mode, requested_mode, prefix),
+            folder,
+            requested_mode,
+            prefix,
+        )
         return [route] if _discover_route_inputs(route) else []
     if args.prefix is not None:
         inferred = (
@@ -437,7 +452,12 @@ def _detected_routes(folder: Path, args: object) -> list[RouteSpec]:
             if args.prefix.startswith(DEFAULT_HARDLINE_CCSDS_PREFIX)
             else INPUT_MODE_XBAND
         )
-        route = RouteSpec(inferred, folder, inferred, args.prefix)
+        route = RouteSpec(
+            _route_id_for_prefix(inferred, inferred, args.prefix),
+            folder,
+            inferred,
+            args.prefix,
+        )
         return [route] if _discover_route_inputs(route) else []
 
     routes: list[RouteSpec] = []
@@ -461,11 +481,12 @@ def discover_level0_routes(folder: Path, args: object) -> list[RouteSpec]:
     if folder.name != "level0":
         standard_mode = STANDARD_ROUTE_MODES.get(folder.name)
         if standard_mode is not None and args.input_mode == INPUT_MODE_AUTO:
+            prefix = args.prefix or _default_prefix(standard_mode)
             route = RouteSpec(
-                folder.name,
+                _route_id_for_prefix(folder.name, standard_mode, prefix),
                 folder,
                 standard_mode,
-                args.prefix or _default_prefix(standard_mode),
+                prefix,
             )
             return [route] if _discover_route_inputs(route) else []
         return _detected_routes(folder, args)
