@@ -3,7 +3,29 @@
 Created 2026-09-29 in SatNOGS Grafana 11.6.0:
 [suncet-dev](https://dashboard.satnogs.org/d/ffzqpb9arppfkb/suncet-dev),
 in **Scratchpad** (folder UID `28WO65umk`). Dashboard UID `ffzqpb9arppfkb`,
-instance ID `496`. The saved export is version 5 (reviewed visuals published 2026-09-29).
+instance ID `496`. The historical repository export is version 5 (2026-09-29).
+
+As of 2026-11-02, two hosted copies exist:
+
+- [Main SunCET dashboard](https://dashboard.satnogs.org/d/eg1ifgcjtq77kf/suncet)
+  in **Telemetry**, UID `eg1ifgcjtq77kf`, version 6.
+- [Scratchpad SunCET dashboard](https://dashboard.satnogs.org/d/ffzqpb9arppfkb/suncet),
+  UID `ffzqpb9arppfkb`, version 11.
+
+Both copies have readable series labels without the `98244.` prefix. Their
+thermal section now uses the mission owner's three groups: solar arrays;
+CDH, EPS, IFB, Battery 1, battery board, DSPS sensor board, UHF radio, X-band
+power amplifier, and ADCS motor 1; and CSIE separately. Legends omit the
+redundant temperature suffix. CSIE readings above 100 °C are excluded as the
+powered-off sentinel. The main dashboard's panels now match the reviewed
+Scratchpad layout and styling, including blue/purple solar-array power,
+voltage, and current, separate battery rows, and the reviewed radio/payload
+colors. Its dashboard identity, folder, tags, and time defaults are retained.
+Legend exports are in ignored `tmp/satnogs-legend-update-20261102/`; thermal
+before/after snapshots are in `tmp/satnogs-thermal-update-20261102/`.
+The full styling synchronization is recorded in `tmp/satnogs-style-sync-20261102/`.
+Battery voltage colors and current-title updates are recorded in
+`tmp/satnogs-battery-update-20261102/`.
 
 The mission owner reports membership in the SunCET team. Sign-in, creation,
 and editing in Scratchpad were verified. Team membership and folder ACLs were
@@ -61,13 +83,20 @@ Latest summaries and histogram use one row, preserving a common packet time.
 Time-series panels draw points without connecting gaps or carrying values
 forward. The dashboard has visual voltage bands, no alert rules, and a
 one-minute refresh interval.
+Time-series query aliases use `$col` so Grafana returns the column name alone,
+allowing the existing field display names, units, and colors to match.
+`series_labels.py` applies that presentation setting and the friendly labels;
+station/tag aliases remain intact. The query selections and stored telemetry
+are unchanged by the legend update.
 Native Canvas state panels query aliases of the actual source enumeration;
 missing or unknown data leaves every choice dimmed. The reported-value line
 shows the raw unknown code or **No data**. The histogram query selects one
 packet and transforms its six fields into bin/count rows.
 
-Battery charge-current series are split using the matching packet's charging
-state: charging is green and discharging is red. The separate charging-state
+Battery voltage and current series are split using the matching packet's charging
+state: charging is green and discharging is red, matching the power plots.
+The current panels are titled **Battery 1 current** and **Battery 2 current**.
+The separate charging-state
 table is intentionally omitted. Derived power panels calculate packet-coherent
 voltage × current for the batteries, EPS bus, both solar-array strings, CSIE,
 Dual-SPS, UHF, X-band electronics, and the X-band power amplifier. Battery

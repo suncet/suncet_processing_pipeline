@@ -5724,7 +5724,8 @@
           "rawQuery": true,
           "query": "SELECT \"battery_1_voltage\" * \"battery_1_charge_current\" AS \"Battery 1 charging power\" FROM \"98244\" WHERE $timeFilter AND \"battery_1_charging_state\" = 1 ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         },
         {
           "refId": "B",
@@ -5735,7 +5736,8 @@
           "rawQuery": true,
           "query": "SELECT -1 * \"battery_1_voltage\" * \"battery_1_charge_current\" AS \"Battery 1 discharging power\" FROM \"98244\" WHERE $timeFilter AND \"battery_1_charging_state\" = 0 ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         }
       ],
       "pluginVersion": "11.6.0"
@@ -5750,7 +5752,7 @@
         "w": 8,
         "h": 8
       },
-      "description": "Battery 1 terminal voltage from each public beacon packet.",
+      "description": "Battery 1 terminal voltage, colored by the corresponding charging-state bit from the same beacon packet: green is charging; red is discharging. Missing or unknown charging states are omitted, matching the power and current panels.",
       "datasource": {
         "type": "influxdb",
         "uid": "000000001"
@@ -5800,7 +5802,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Battery 1 voltage"
+              "options": "Battery 1 charging"
             },
             "properties": [
               {
@@ -5809,13 +5811,36 @@
               },
               {
                 "id": "displayName",
-                "value": "Battery 1"
+                "value": "Battery 1 charging"
               },
               {
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#5794F2"
+                  "fixedColor": "#378343"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Battery 1 discharging"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "volt"
+              },
+              {
+                "id": "displayName",
+                "value": "Battery 1 discharging"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#C43B49"
                 }
               }
             ]
@@ -5842,16 +5867,29 @@
             "uid": "000000001"
           },
           "rawQuery": true,
-          "query": "SELECT \"battery_1_voltage\" AS \"Battery 1 voltage\" FROM \"98244\" WHERE $timeFilter ORDER BY time ASC",
+          "query": "SELECT \"battery_1_voltage\" AS \"Battery 1 charging\" FROM \"98244\" WHERE $timeFilter AND \"battery_1_charging_state\" = 1 ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "000000001"
+          },
+          "rawQuery": true,
+          "query": "SELECT \"battery_1_voltage\" AS \"Battery 1 discharging\" FROM \"98244\" WHERE $timeFilter AND \"battery_1_charging_state\" = 0 ORDER BY time ASC",
+          "resultFormat": "time_series",
+          "hide": false,
+          "alias": "$col"
         }
       ],
       "pluginVersion": "11.6.0"
     },
     {
       "id": 10,
-      "title": "Battery 1 charge current",
+      "title": "Battery 1 current",
       "type": "timeseries",
       "gridPos": {
         "x": 16,
@@ -5976,7 +6014,8 @@
           "rawQuery": true,
           "query": "SELECT \"battery_1_charge_current\" AS \"Battery 1 charging\" FROM \"98244\" WHERE $timeFilter AND \"battery_1_charging_state\" = 1 ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         },
         {
           "refId": "B",
@@ -5987,7 +6026,8 @@
           "rawQuery": true,
           "query": "SELECT \"battery_1_charge_current\" AS \"Battery 1 discharging\" FROM \"98244\" WHERE $timeFilter AND \"battery_1_charging_state\" = 0 ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         }
       ],
       "pluginVersion": "11.6.0"
@@ -6119,7 +6159,8 @@
           "rawQuery": true,
           "query": "SELECT \"battery_2_voltage\" * \"battery_2_charge_current\" AS \"Battery 2 charging power\" FROM \"98244\" WHERE $timeFilter AND \"battery_2_charging_state\" = 1 ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         },
         {
           "refId": "D",
@@ -6130,7 +6171,8 @@
           "rawQuery": true,
           "query": "SELECT -1 * \"battery_2_voltage\" * \"battery_2_charge_current\" AS \"Battery 2 discharging power\" FROM \"98244\" WHERE $timeFilter AND \"battery_2_charging_state\" = 0 ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         }
       ],
       "pluginVersion": "11.6.0"
@@ -6145,7 +6187,7 @@
         "w": 8,
         "h": 8
       },
-      "description": "Battery 2 terminal voltage from each public beacon packet.",
+      "description": "Battery 2 terminal voltage, colored by the corresponding charging-state bit from the same beacon packet: green is charging; red is discharging. Missing or unknown charging states are omitted, matching the power and current panels.",
       "datasource": {
         "type": "influxdb",
         "uid": "000000001"
@@ -6195,7 +6237,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Battery 2 voltage"
+              "options": "Battery 2 charging"
             },
             "properties": [
               {
@@ -6204,13 +6246,36 @@
               },
               {
                 "id": "displayName",
-                "value": "Battery 2"
+                "value": "Battery 2 charging"
               },
               {
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#5794F2"
+                  "fixedColor": "#378343"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Battery 2 discharging"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "volt"
+              },
+              {
+                "id": "displayName",
+                "value": "Battery 2 discharging"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#C43B49"
                 }
               }
             ]
@@ -6237,16 +6302,29 @@
             "uid": "000000001"
           },
           "rawQuery": true,
-          "query": "SELECT \"battery_2_voltage\" AS \"Battery 2 voltage\" FROM \"98244\" WHERE $timeFilter ORDER BY time ASC",
+          "query": "SELECT \"battery_2_voltage\" AS \"Battery 2 charging\" FROM \"98244\" WHERE $timeFilter AND \"battery_2_charging_state\" = 1 ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "000000001"
+          },
+          "rawQuery": true,
+          "query": "SELECT \"battery_2_voltage\" AS \"Battery 2 discharging\" FROM \"98244\" WHERE $timeFilter AND \"battery_2_charging_state\" = 0 ORDER BY time ASC",
+          "resultFormat": "time_series",
+          "hide": false,
+          "alias": "$col"
         }
       ],
       "pluginVersion": "11.6.0"
     },
     {
       "id": 61,
-      "title": "Battery 2 charge current",
+      "title": "Battery 2 current",
       "type": "timeseries",
       "gridPos": {
         "x": 16,
@@ -6371,7 +6449,8 @@
           "rawQuery": true,
           "query": "SELECT \"battery_2_charge_current\" AS \"Battery 2 charging\" FROM \"98244\" WHERE $timeFilter AND \"battery_2_charging_state\" = 1 ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         },
         {
           "refId": "D",
@@ -6382,7 +6461,8 @@
           "rawQuery": true,
           "query": "SELECT \"battery_2_charge_current\" AS \"Battery 2 discharging\" FROM \"98244\" WHERE $timeFilter AND \"battery_2_charging_state\" = 0 ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         }
       ],
       "pluginVersion": "11.6.0"
@@ -6491,7 +6571,8 @@
           "rawQuery": true,
           "query": "SELECT \"eps_bus_voltage\" * \"eps_bus_current\" AS \"EPS bus power\" FROM \"98244\" WHERE $timeFilter ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         }
       ],
       "pluginVersion": "11.6.0"
@@ -6600,7 +6681,8 @@
           "rawQuery": true,
           "query": "SELECT \"eps_bus_voltage\" AS \"EPS bus voltage\" FROM \"98244\" WHERE $timeFilter ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         }
       ],
       "pluginVersion": "11.6.0"
@@ -6709,7 +6791,8 @@
           "rawQuery": true,
           "query": "SELECT \"eps_bus_current\" AS \"EPS bus current\" FROM \"98244\" WHERE $timeFilter ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         }
       ],
       "pluginVersion": "11.6.0"
@@ -6841,7 +6924,8 @@
           "rawQuery": true,
           "query": "SELECT \"solar_array_8_cell_string_voltage\" * \"solar_array_8_cell_string_current\" AS \"combined 8-cell strings\", \"solar_array_9_cell_string_voltage\" * \"solar_array_9_cell_string_current\" AS \"combined 9-cell strings\" FROM \"98244\" WHERE $timeFilter ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         }
       ],
       "pluginVersion": "11.6.0"
@@ -6973,7 +7057,8 @@
           "rawQuery": true,
           "query": "SELECT \"solar_array_8_cell_string_voltage\" AS \"combined 8-cell strings\", \"solar_array_9_cell_string_voltage\" AS \"combined 9-cell strings\" FROM \"98244\" WHERE $timeFilter ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         }
       ],
       "pluginVersion": "11.6.0"
@@ -7105,7 +7190,8 @@
           "rawQuery": true,
           "query": "SELECT \"solar_array_8_cell_string_current\" AS \"combined 8-cell strings\", \"solar_array_9_cell_string_current\" AS \"combined 9-cell strings\" FROM \"98244\" WHERE $timeFilter ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         }
       ],
       "pluginVersion": "11.6.0"
@@ -7417,7 +7503,7 @@
               },
               {
                 "id": "displayName",
-                "value": "Adcs sun point angle error"
+                "value": "Sun pointing error"
               },
               {
                 "id": "mappings",
@@ -7470,7 +7556,8 @@
           "rawQuery": true,
           "query": "SELECT \"adcs_sun_point_angle_error\" FROM \"98244\" WHERE $timeFilter ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         }
       ],
       "pluginVersion": "11.6.0"
@@ -7544,7 +7631,7 @@
               },
               {
                 "id": "displayName",
-                "value": "Adcs body rate 1"
+                "value": "Body rate 1"
               },
               {
                 "id": "mappings",
@@ -7583,7 +7670,7 @@
               },
               {
                 "id": "displayName",
-                "value": "Adcs body rate 2"
+                "value": "Body rate 2"
               },
               {
                 "id": "mappings",
@@ -7622,7 +7709,7 @@
               },
               {
                 "id": "displayName",
-                "value": "Adcs body rate 3"
+                "value": "Body rate 3"
               },
               {
                 "id": "mappings",
@@ -7673,7 +7760,8 @@
           "rawQuery": true,
           "query": "SELECT \"adcs_body_rate_1\", \"adcs_body_rate_2\", \"adcs_body_rate_3\" FROM \"98244\" WHERE $timeFilter ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         }
       ],
       "pluginVersion": "11.6.0"
@@ -7747,7 +7835,7 @@
               },
               {
                 "id": "displayName",
-                "value": "Adcs wheel speed 1"
+                "value": "Wheel 1 speed"
               },
               {
                 "id": "mappings",
@@ -7786,7 +7874,7 @@
               },
               {
                 "id": "displayName",
-                "value": "Adcs wheel speed 2"
+                "value": "Wheel 2 speed"
               },
               {
                 "id": "mappings",
@@ -7825,7 +7913,7 @@
               },
               {
                 "id": "displayName",
-                "value": "Adcs wheel speed 3"
+                "value": "Wheel 3 speed"
               },
               {
                 "id": "mappings",
@@ -7876,7 +7964,8 @@
           "rawQuery": true,
           "query": "SELECT \"adcs_wheel_speed_1\", \"adcs_wheel_speed_2\", \"adcs_wheel_speed_3\" FROM \"98244\" WHERE $timeFilter ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         }
       ],
       "pluginVersion": "11.6.0"
@@ -8021,7 +8110,8 @@
           "rawQuery": true,
           "query": "SELECT \"sa_plus_y_temp\" AS \"+Y solar array\", \"sa_minus_y_temp\" AS \"-Y solar array\" FROM \"98244\" WHERE $timeFilter ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         }
       ],
       "pluginVersion": "11.6.0"
@@ -8036,7 +8126,7 @@
         "w": 12,
         "h": 8
       },
-      "description": "Bus, battery, radio, ADCS wheel 1, and DSPS temperatures. APID 1 has no Battery 2 temperature field.",
+      "description": "CDH, EPS, IFB (interface board), Battery 1, battery board, DSPS sensor board, UHF radio, X-band power amplifier, and ADCS motor 1 temperatures. APID 1 has no Battery 2 temperature field.",
       "datasource": {
         "type": "influxdb",
         "uid": "000000001"
@@ -8118,7 +8208,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Interface Board"
+              "options": "IFB"
             },
             "properties": [
               {
@@ -8127,7 +8217,7 @@
               },
               {
                 "id": "displayName",
-                "value": "Interface Board"
+                "value": "IFB"
               }
             ]
           },
@@ -8166,6 +8256,22 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "DSPS sensor board"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "celsius"
+              },
+              {
+                "id": "displayName",
+                "value": "DSPS sensor board"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "UHF radio"
             },
             "properties": [
@@ -8182,7 +8288,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "X-band radio"
+              "options": "X-band power amp"
             },
             "properties": [
               {
@@ -8191,14 +8297,14 @@
               },
               {
                 "id": "displayName",
-                "value": "X-band radio"
+                "value": "X-band power amp"
               }
             ]
           },
           {
             "matcher": {
               "id": "byName",
-              "options": "ADCS wheel 1"
+              "options": "ADCS motor 1"
             },
             "properties": [
               {
@@ -8207,23 +8313,7 @@
               },
               {
                 "id": "displayName",
-                "value": "ADCS wheel 1"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "DSPS"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "celsius"
-              },
-              {
-                "id": "displayName",
-                "value": "DSPS"
+                "value": "ADCS motor 1"
               }
             ]
           }
@@ -8249,9 +8339,10 @@
             "uid": "000000001"
           },
           "rawQuery": true,
-          "query": "SELECT \"cdh_temp\" AS \"CDH\", \"eps_temp\" AS \"EPS\", \"ifb_therm1\" AS \"Interface Board\", \"battery_1_temp\" AS \"Battery 1\", \"batt_board_temp\" AS \"Battery board\", \"uhf_temp\" AS \"UHF radio\", \"xband_pa_temp\" AS \"X-band radio\", \"adcs_ana_motor1_temp\" AS \"ADCS wheel 1\", \"dsps_sensor_board_temp\" AS \"DSPS\" FROM \"98244\" WHERE $timeFilter ORDER BY time ASC",
+          "query": "SELECT \"cdh_temp\" AS \"CDH\", \"eps_temp\" AS \"EPS\", \"ifb_therm1\" AS \"IFB\", \"battery_1_temp\" AS \"Battery 1\", \"batt_board_temp\" AS \"Battery board\", \"dsps_sensor_board_temp\" AS \"DSPS sensor board\", \"uhf_temp\" AS \"UHF radio\", \"xband_pa_temp\" AS \"X-band power amp\", \"adcs_ana_motor1_temp\" AS \"ADCS motor 1\" FROM \"98244\" WHERE $timeFilter ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         }
       ],
       "pluginVersion": "11.6.0"
@@ -8360,7 +8451,8 @@
           "rawQuery": true,
           "query": "SELECT \"csie_temp\" AS \"CSIE\" FROM \"98244\" WHERE $timeFilter AND \"csie_temp\" <= 100 ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         }
       ],
       "pluginVersion": "11.6.0"
@@ -8639,7 +8731,8 @@
           "rawQuery": true,
           "query": "SELECT \"uhf_voltage\" * \"uhf_current\" AS \"UHF power\", \"xband_voltage\" * \"xband_current\" AS \"X-band electronics power\", \"xband_voltage\" * \"xband_pa_current\" AS \"X-band PA power\" FROM \"98244\" WHERE $timeFilter ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         }
       ],
       "pluginVersion": "11.6.0"
@@ -8771,7 +8864,8 @@
           "rawQuery": true,
           "query": "SELECT \"uhf_voltage\" AS \"UHF radio\", \"xband_voltage\" AS \"X-band radio\" FROM \"98244\" WHERE $timeFilter ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         }
       ],
       "pluginVersion": "11.6.0"
@@ -8926,7 +9020,8 @@
           "rawQuery": true,
           "query": "SELECT \"uhf_current\" AS \"UHF radio\", \"xband_current\" AS \"X-band electronics\", \"xband_pa_current\" AS \"X-band PA\" FROM \"98244\" WHERE $timeFilter ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         }
       ],
       "pluginVersion": "11.6.0"
@@ -9729,7 +9824,8 @@
           "rawQuery": true,
           "query": "SELECT \"csie_voltage\" * \"csie_current\" AS \"CSIE power\", \"dsps_voltage\" * \"dsps_current\" AS \"Dual-SPS power\" FROM \"98244\" WHERE $timeFilter ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         }
       ],
       "pluginVersion": "11.6.0"
@@ -9803,7 +9899,7 @@
               },
               {
                 "id": "displayName",
-                "value": "Csie voltage"
+                "value": "CSIE voltage"
               },
               {
                 "id": "mappings",
@@ -9842,7 +9938,7 @@
               },
               {
                 "id": "displayName",
-                "value": "Dsps voltage"
+                "value": "Dual-SPS voltage"
               },
               {
                 "id": "mappings",
@@ -9893,7 +9989,8 @@
           "rawQuery": true,
           "query": "SELECT \"csie_voltage\", \"dsps_voltage\" FROM \"98244\" WHERE $timeFilter ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         }
       ],
       "pluginVersion": "11.6.0"
@@ -9967,7 +10064,7 @@
               },
               {
                 "id": "displayName",
-                "value": "Csie current"
+                "value": "CSIE current"
               },
               {
                 "id": "mappings",
@@ -10006,7 +10103,7 @@
               },
               {
                 "id": "displayName",
-                "value": "Dsps current"
+                "value": "Dual-SPS current"
               },
               {
                 "id": "mappings",
@@ -10057,7 +10154,8 @@
           "rawQuery": true,
           "query": "SELECT \"csie_current\", \"dsps_current\" FROM \"98244\" WHERE $timeFilter ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         }
       ],
       "pluginVersion": "11.6.0"
@@ -10131,7 +10229,7 @@
               },
               {
                 "id": "displayName",
-                "value": "Dsps flare level"
+                "value": "Dual-SPS flare threshold"
               },
               {
                 "id": "mappings",
@@ -10182,7 +10280,8 @@
           "rawQuery": true,
           "query": "SELECT \"dsps_flare_level\" FROM \"98244\" WHERE $timeFilter ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         }
       ],
       "pluginVersion": "11.6.0"
@@ -10256,7 +10355,7 @@
               },
               {
                 "id": "displayName",
-                "value": "Dsps flare magnitude"
+                "value": "Dual-SPS flare magnitude"
               },
               {
                 "id": "mappings",
@@ -10307,7 +10406,8 @@
           "rawQuery": true,
           "query": "SELECT \"dsps_flare_magnitude\" FROM \"98244\" WHERE $timeFilter ORDER BY time ASC",
           "resultFormat": "time_series",
-          "hide": false
+          "hide": false,
+          "alias": "$col"
         }
       ],
       "pluginVersion": "11.6.0"

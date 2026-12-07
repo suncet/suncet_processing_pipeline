@@ -13,6 +13,7 @@ import re
 
 from .build_dashboard import build, DATASOURCE, FIELDS, mappings
 from .preview_panels import enhance_preview, GRAY, INACTIVE_TEXT, STATE_COLORS, STATE_RULES
+from .series_labels import apply_series_labels
 
 
 STAGED = "CTDB 2.0.5 public engineering values. "
@@ -272,6 +273,28 @@ def configure_existing_series_colors(panel, series, *, points=True):
         point_style(panel)
 
 
+def configure_battery_voltage(panel, battery):
+    """Color voltage by the charging state in the same beacon packet."""
+    prefix = f"Battery {battery}"
+    panel["targets"] = [
+        raw_target(
+            f'SELECT "battery_{battery}_voltage" AS "{prefix} {state}" '
+            f'FROM "98244" WHERE $timeFilter AND "battery_{battery}_charging_state" = {code} '
+            'ORDER BY time ASC', ref_id)
+        for state, code, ref_id in (("charging", 1, "A"), ("discharging", 0, "B"))
+    ]
+    panel["fieldConfig"]["defaults"]["unit"] = "volt"
+    panel["fieldConfig"]["overrides"] = [
+        field_override(f"{prefix} {state}", "volt", f"{prefix} {state}", color)
+        for state, color in (("charging", GREEN), ("discharging", RED))
+    ]
+    panel["description"] = (
+        f"{prefix} terminal voltage, colored by the corresponding charging-state bit "
+        "from the same beacon packet: green is charging; red is discharging. "
+        "Missing or unknown charging states are omitted, matching the power and current panels.")
+    point_style(panel)
+
+
 def split_battery_rows(panels):
     """Give each battery its own power, voltage, and current row."""
     by_title = {panel["title"]: panel for panel in panels}
@@ -303,15 +326,10 @@ def split_battery_rows(panels):
         ]
         point_style(power)
 
-        configure_direct_series(
-            voltage,
-            f"{prefix} voltage",
-            [(f"battery_{battery}_voltage", f"{prefix} voltage", prefix, BLUE)],
-            "volt",
-            f"{prefix} terminal voltage from each public beacon packet.",
-        )
+        voltage["title"] = f"{prefix} voltage"
+        configure_battery_voltage(voltage, battery)
 
-        current["title"] = f"{prefix} charge current"
+        current["title"] = f"{prefix} current"
         current["targets"] = current["targets"][(battery - 1) * 2:battery * 2]
         current["fieldConfig"]["overrides"] = [
             override for override in current["fieldConfig"]["overrides"]
@@ -321,6 +339,47 @@ def split_battery_rows(panels):
 
     by_title["Battery 1 voltage gauge"]["title"] = "Battery 1 voltage gauge"
     by_title["Battery 2 voltage gauge"]["title"] = "Battery 2 voltage gauge"
+
+
+def configure_thermal_layout(panels):
+    """Apply the mission owner's three public-beacon temperature groups."""
+    by_title = {p["title"]: p for p in panels}
+    solar = by_title.get("Solar array temperatures") or by_title["Bus, batteries & solar arrays"]
+    spacecraft = by_title.get("Spacecraft temperatures") or by_title["Payload, radio & reaction wheel"]
+    csie = by_title.get("CSIE temperature")
+    if csie is None:
+        csie = deepcopy(solar)
+        csie["id"] = max(p["id"] for p in panels) + 1
+        panels.append(csie)
+    y = min(solar["gridPos"]["y"], spacecraft["gridPos"]["y"])
+    configure_direct_series(
+        solar, "Solar array temperatures", [
+            ("sa_plus_y_temp", "+Y solar array", "+Y solar array", BLUE),
+            ("sa_minus_y_temp", "-Y solar array", "-Y solar array", PURPLE),
+        ], "celsius", "Solar-array temperatures; blue is +Y and purple is -Y.")
+    configure_direct_series(
+        spacecraft, "Spacecraft temperatures", [
+            ("cdh_temp", "CDH", "CDH", None),
+            ("eps_temp", "EPS", "EPS", None),
+            ("ifb_therm1", "IFB", "IFB", None),
+            ("battery_1_temp", "Battery 1", "Battery 1", None),
+            ("batt_board_temp", "Battery board", "Battery board", None),
+            ("dsps_sensor_board_temp", "DSPS sensor board", "DSPS sensor board", None),
+            ("uhf_temp", "UHF radio", "UHF radio", None),
+            ("xband_pa_temp", "X-band power amp", "X-band power amp", None),
+            ("adcs_ana_motor1_temp", "ADCS motor 1", "ADCS motor 1", None),
+        ], "celsius",
+        "CDH, EPS, IFB (interface board), Battery 1, battery board, DSPS sensor board, "
+        "UHF radio, X-band power amplifier, and ADCS motor 1 temperatures. "
+        "APID 1 has no Battery 2 temperature field.")
+    configure_direct_series(
+        csie, "CSIE temperature", [("csie_temp", "CSIE", "CSIE", BLUE)],
+        "celsius",
+        "CSIE EUV-imager electronics temperature. Values above 100 °C are the powered-off sentinel and are omitted.",
+        where='"csie_temp" <= 100')
+    for panel, x, width in ((solar, 0, 6), (spacecraft, 6, 12), (csie, 18, 6)):
+        panel["gridPos"].update(x=x, y=y, w=width, h=8)
+    panels.sort(key=lambda p: (p["gridPos"]["y"], p["gridPos"]["x"]))
 
 
 def apply_reviewed_series_layout(panels):
@@ -366,34 +425,7 @@ def apply_reviewed_series_layout(panels):
         ("combined 9-cell strings", "watt", "combined 9-cell strings", PURPLE),
     ])
 
-    thermal_template = by_title["Bus, batteries & solar arrays"]
-    payload_thermal = by_title["Payload, radio & reaction wheel"]
-    configure_direct_series(
-        thermal_template, "Solar array temperatures", [
-            ("sa_plus_y_temp", "+Y solar array", "+Y solar array", BLUE),
-            ("sa_minus_y_temp", "-Y solar array", "-Y solar array", PURPLE),
-        ], "celsius", "Solar-array temperatures; blue is +Y and purple is -Y.")
-    configure_direct_series(
-        payload_thermal, "Spacecraft temperatures", [
-            ("cdh_temp", "CDH", "CDH", None),
-            ("eps_temp", "EPS", "EPS", None),
-            ("ifb_therm1", "Interface Board", "Interface Board", None),
-            ("battery_1_temp", "Battery 1", "Battery 1", None),
-            ("batt_board_temp", "Battery board", "Battery board", None),
-            ("uhf_temp", "UHF radio", "UHF radio", None),
-            ("xband_pa_temp", "X-band radio", "X-band radio", None),
-            ("adcs_ana_motor1_temp", "ADCS wheel 1", "ADCS wheel 1", None),
-            ("dsps_sensor_board_temp", "DSPS", "DSPS", None),
-        ], "celsius",
-        "Bus, battery, radio, ADCS wheel 1, and DSPS temperatures. APID 1 has no Battery 2 temperature field.")
-    csie_thermal = deepcopy(thermal_template)
-    csie_thermal["id"] = max(panel["id"] for panel in panels) + 1
-    configure_direct_series(
-        csie_thermal, "CSIE temperature", [("csie_temp", "CSIE", "CSIE", BLUE)],
-        "celsius",
-        "CSIE EUV-imager electronics temperature. Values above 100 °C are the powered-off sentinel and are omitted.",
-        where='"csie_temp" <= 100')
-    panels.append(csie_thermal)
+    configure_thermal_layout(panels)
 
     activity = by_title["Instrument activity & power"]
     activity["title"] = "Instrument activity"
@@ -444,9 +476,9 @@ def apply_reviewed_series_layout(panels):
         "Battery 2 voltage gauge": (8, 38, 8, 7),
         "EPS bus voltage gauge": (16, 38, 8, 7),
         "Battery 1 power": (0, 45, 8, 8), "Battery 1 voltage": (8, 45, 8, 8),
-        "Battery 1 charge current": (16, 45, 8, 8),
+        "Battery 1 current": (16, 45, 8, 8),
         "Battery 2 power": (0, 53, 8, 8), "Battery 2 voltage": (8, 53, 8, 8),
-        "Battery 2 charge current": (16, 53, 8, 8),
+        "Battery 2 current": (16, 53, 8, 8),
         "EPS bus power": (0, 61, 8, 8), "EPS bus voltage": (8, 61, 8, 8),
         "EPS bus current": (16, 61, 8, 8),
         "Solar array power": (0, 69, 8, 8), "Solar array voltage": (8, 69, 8, 8),
@@ -698,6 +730,7 @@ def build_online(image_uri=None):
     result["description"] = base["description"] + " Updated mission-owner reviewed layout, state colors and voltage bands."
     result["time"] = {"from": "now-2d", "to": "now"}
     apply_operational_layout(result)
+    apply_series_labels(result)
     validate_online(result)
     assert len(used) == 82, len(used)
     return result

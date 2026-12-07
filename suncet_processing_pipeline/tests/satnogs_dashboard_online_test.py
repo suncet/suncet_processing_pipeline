@@ -43,7 +43,7 @@ def test_battery_current_state_is_encoded_in_series_color_and_state_table_is_rem
     by_title = {p["title"]: p for p in d["panels"]}
     assert "Battery charging states" not in by_title
     for battery in (1, 2):
-        panel = by_title[f"Battery {battery} charge current"]
+        panel = by_title[f"Battery {battery} current"]
         assert len(panel["targets"]) == 2
         assert any(f'"battery_{battery}_charging_state" = 1' in t["query"]
                    for t in panel["targets"])
@@ -55,11 +55,17 @@ def test_battery_current_state_is_encoded_in_series_color_and_state_table_is_rem
                   for override in panel["fieldConfig"]["overrides"]}
         assert colors[f"Battery {battery} charging"] == GREEN
         assert colors[f"Battery {battery} discharging"] == RED
-        voltage_color = next(prop["value"]["fixedColor"]
-                             for prop in by_title[f"Battery {battery} voltage"]
-                             ["fieldConfig"]["overrides"][0]["properties"]
-                             if prop["id"] == "color")
-        assert voltage_color == BLUE
+        voltage = by_title[f"Battery {battery} voltage"]
+        assert len(voltage["targets"]) == 2
+        for state, code, color in (("charging", 1, GREEN), ("discharging", 0, RED)):
+            query = voltage["targets"][0 if code else 1]["query"]
+            assert f'SELECT "battery_{battery}_voltage" AS "Battery {battery} {state}"' in query
+            assert f'"battery_{battery}_charging_state" = {code}' in query
+            override = next(o for o in voltage["fieldConfig"]["overrides"]
+                            if o["matcher"]["options"] == f"Battery {battery} {state}")
+            assert next(p["value"]["fixedColor"] for p in override["properties"]
+                        if p["id"] == "color") == color
+
 
 
 def test_derived_power_panels_use_packet_coherent_voltage_current_pairs():
@@ -79,8 +85,8 @@ def test_power_panels_lead_their_voltage_and_current_rows():
     d = build_online()
     by_title = {p["title"]: p for p in d["panels"]}
     for titles in (
-        ("Battery 1 power", "Battery 1 voltage", "Battery 1 charge current"),
-        ("Battery 2 power", "Battery 2 voltage", "Battery 2 charge current"),
+        ("Battery 1 power", "Battery 1 voltage", "Battery 1 current"),
+        ("Battery 2 power", "Battery 2 voltage", "Battery 2 current"),
         ("EPS bus power", "EPS bus voltage", "EPS bus current"),
         ("Solar array power", "Solar array voltage", "Solar array current"),
         ("Payload power", "Payload voltages", "Payload currents"),
@@ -122,8 +128,8 @@ def test_thermal_groups_and_section_order():
     solar_query = by_title["Solar array temperatures"]["targets"][0]["query"]
     assert 'AS "+Y solar array"' in solar_query and 'AS "-Y solar array"' in solar_query
     system_query = by_title["Spacecraft temperatures"]["targets"][0]["query"]
-    for label in ("CDH", "EPS", "Interface Board", "Battery 1", "Battery board",
-                  "UHF radio", "X-band radio", "ADCS wheel 1", "DSPS"):
+    for label in ("CDH", "EPS", "IFB", "Battery 1", "Battery board",
+                  "DSPS sensor board", "UHF radio", "X-band power amp", "ADCS motor 1"):
         assert f'AS "{label}"' in system_query
     assert "battery_2_temp" not in system_query
     csie_query = by_title["CSIE temperature"]["targets"][0]["query"]
