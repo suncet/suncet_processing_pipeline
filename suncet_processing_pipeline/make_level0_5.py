@@ -5137,8 +5137,8 @@ def write_csie_image_products(
             missing_sequence_counts = set(
                 range(first_sequence_count, last_sequence_count + 1)
             ) - set(selected_sequence_counts)
-            # CSIE starts the compressed chunk counter at zero for each image.
-            missing_chunks = first_sequence_count + len(missing_sequence_counts)
+            # CSIE numbers JPEG-LS image-data chunks starting at 1.
+            missing_chunks = max(0, first_sequence_count - 1) + len(missing_sequence_counts)
             codestream = b"".join(
                 bytes(chunk.get("payload", b"")) for chunk in selected_chunks
             )
