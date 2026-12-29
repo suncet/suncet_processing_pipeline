@@ -22,8 +22,8 @@ A stricter representative fixture was produced on 2026-09-23 from synthetic
 DN, then divided pixelwise by the simulator-configured effective exposure:
 0.07 seconds inside the short-exposure circle and 11.25 seconds outside. The
 resulting checksum-valid Level 1 FITS declares `LEVEL = 1`, `BUNIT = 'DN/s'`,
-and satisfies metadata contract `v1.0.4dev`. Level 2 consumes it through the
-normal strict boundary and therefore records `L1BYPASS = F`. This is a better
+and satisfies metadata contract `v1.0.4dev`. The historical Level 2 run used the
+normal strict boundary and recorded `L1BYPASS = F`. This is a better
 Level 3 interface fixture, but remains provisional because it applies exposure
 normalization only rather than the complete future Level 1 calibration chain.
 
@@ -35,7 +35,8 @@ normalization only rather than the complete future Level 1 calibration chain.
   model PSFs are transposed onto that grid, without transposing, resampling, or
   cropping the image. Historical `(750, 1000)` synthetic fixtures retain their
   original PSF preparation. Other shapes and shape-changing results are rejected.
-  `PSFGRID` and `PSFAXIS` record the chosen grid and provisional axis convention.
+  `PSFGRID` gives the rows and columns. Look it up in the calibration
+  manifest under `psf_grid_policy.axis_by_psfgrid` for the model axis mapping.
   The diffraction model retains 752 central rows of its 1000-square binned grid
   instead of the historical 750; the scatter model is prepared on the same grid.
   Flight verification of the optical-model orientation remains calibration work.
@@ -46,8 +47,8 @@ normalization only rather than the complete future Level 1 calibration chain.
 - `LEVEL = 2`, `TITLE = 'SunCET Level 2 Image'`, `DECONV = T`, and
   `DECONVCF` identify the processing stage.
 - Every keyword introduced at metadata Minimum Level 0.5, 1, or 2 in the
-  selected versioned metadata definition is required. The current normalized
-  fixture uses `suncet_metadata_definition_v1.0.4dev-FITS.csv`. The writer
+  selected versioned metadata definition is required. New runs use
+  `suncet_metadata_definition_v1.0.4-FITS.csv`. The writer
   validates this cumulative contract, declared scalar types, and FITS checksums
   before atomically replacing an output product.
 - `DATE-BEG`, `DATE-OBS`, `DATE-END`, `TIMESYS`, `BUNIT`, the two-dimensional
@@ -57,7 +58,7 @@ normalization only rather than the complete future Level 1 calibration chain.
   corresponding FITS comments to UTC.
 - `CALPSF` names an adjacent, machine-readable calibration-set manifest, and
   `CALID` records the content-derived calibration-set identifier in its name.
-  `DIFPSF`, `SCATPSF`, `SPECFIL`, and `RESPFIL` are provisional convenience
+  `DIFPSF`, `SCATPSF`, `SPECFIL`, and `RESPFIL` are required
   cards naming its components. The calibration manifest records each component
   filename, size, and SHA-256 hash plus the correction factor; the processing
   provenance manifest records the resolved source paths.
@@ -73,9 +74,8 @@ normalization only rather than the complete future Level 1 calibration chain.
   The corresponding cards on the upstream FITS product must be present and
   valid before Level 2 processing begins.
 - `DECONRAT` records the summed output/input flux ratio and `DECONTOL` records
-  the provisional acceptance tolerance. The development writer currently
-  requires this ratio to be within 5% of unity; a science-approved tolerance
-  remains calibration work.
+  the acceptance tolerance. The reviewed default is 0.05. Accept a summed
+  flux ratio from 0.95 through 1.05 inclusive.
 - `DATASIG` and `DATAP01` through `DATAP99` are computed from non-zero finite
   output pixels, matching their current metadata definitions. `DATAZER`
   records the number of exact zeros.
@@ -83,13 +83,15 @@ normalization only rather than the complete future Level 1 calibration chain.
 Downstream code should use the FITS header rather than infer product state from
 the filename. It should preserve unknown header cards and should not assume
 that future calibrated Level 2 products remain provisional or bypass Level 1.
-The authoritative CSV is a required-minimum interface rather than an exclusive
-allowlist: `DECONV`, `DECONVCF`, `DIFPSF`, `SCATPSF`, `SPECFIL`, `RESPFIL`,
-`PROCSTAT`, `SYNTHET`, and `L1BYPASS` are documented provisional extensions.
-`CALID`, `DECONRAT`, and `DECONTOL` are likewise provisional extensions pending
-the next coordinated metadata-sheet revision. A normal Level 1 input preserves
-an inherited `SYNTHET` flag; `L1BYPASS` independently records whether Level 1
-was skipped.
+The CSV specifies minimum requirements. New Level 2 products retain
+`DECONV`, `DECONVCF`, `DIFPSF`, `SCATPSF`, `SPECFIL`, `RESPFIL`, `PSFGRID`,
+`CALID`, `CALPSF`, `DECONRAT`, `DECONTOL` and `SYNTHET`. The default
+`DECONVCF` of 0.4 scales the unscattered core of the scatter model before
+normalization. The component names are available directly in the header.
+The manifest supplies the additional component hashes and axis mapping.
+`RELSTAT` records maturity. Historical `PROCSTAT`, `PSFAXIS` and `L1BYPASS`
+cards are retired for new files. Synthetic bypasses are explicitly identified
+in FITS history. Production input still requires a Level 1 product.
 
 The writer refuses to replace an existing product unless overwrite is selected
 explicitly. This prevents a changed code revision or calibration set from
@@ -125,9 +127,8 @@ The versioned development CSV and live development sheet were corrected on
 2026-08-31 so `TIMESYS` and all DATE descriptions specify UTC, `DATAMIN` and
 `DATAMAX` accept floating-point values, and `CALPSF` is defined as the
 content-addressed calibration-set manifest rather than one PSF file. Future CSV
-exports must preserve these corrections. The provisional extension cards still
-require a coordinated metadata-sheet revision before the production schema is
-frozen.
+exports must preserve these corrections. Metadata 1.0.4 incorporates the reviewed release,
+calibration and quality fields. Calibration remains provisional.
 
 For the synthetic bypass, the writer replaces known misleading placeholders
 with `DOI = 'NOT_ASSIGNED'`, `OBSTYPE = 'SYNTHETIC DEVELOPMENT FIXTURE'`, and

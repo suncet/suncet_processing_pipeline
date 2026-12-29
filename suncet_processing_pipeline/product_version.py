@@ -27,16 +27,33 @@ def data_product_version():
     return data_release()["data_product_version"]
 
 
-def stamp_data_release(header, *, pipeline_schema=None):
-    """Record distinct version identities without relabeling legacy PIPEVRSN."""
+def release_provenance():
+    """Record the exact packaged release definition in the run manifest."""
+    return {
+        "pipeline_software": __version__,
+        "release_manifest_sha256": hashlib.sha256(DATA_RELEASE_FILE.read_bytes()).hexdigest(),
+    }
+
+
+def stamp_pipeline_version(header):
+    """Write a single software keyword on a newly generated product."""
+    for key in ("PIPEVRSN", "PIPEVERS", "SWVERS", "L0SCHEMA", "RELHASH"):
+        header.remove(key, ignore_missing=True, remove_all=True)
+    header["PIPEVRSN"] = (__version__, "SunCET pipeline software release")
+
+
+def stamp_data_release(header, *, product_status=None):
+    """Consolidate release and stage maturity, retaining provisional restrictions."""
     release = data_release()
+    statuses = {release["status"]}
+    for value in (product_status, header.get("PROCSTAT"), header.get("RELSTAT")):
+        if value is not None:
+            statuses.add(str(value).strip().upper())
+    if not statuses <= {"PROVISIONAL", "VALIDATED"}:
+        raise ValueError("Product status must be PROVISIONAL or VALIDATED")
+    stamp_pipeline_version(header)
+    for key in ("DATAVERS", "RELSTAT", "PROCSTAT", "L1BYPASS", "PSFAXIS"):
+        header.remove(key, ignore_missing=True, remove_all=True)
     header["DATAVERS"] = (release["data_product_version"], "Data-processing release")
-    header["SWVERS"] = (__version__, "Pipeline software package release")
-    header["RELSTAT"] = (release["status"], "Data-processing release maturity")
-    header["RELHASH"] = (
-        hashlib.sha256(DATA_RELEASE_FILE.read_bytes()).hexdigest(),
-        "",
-    )
-    if pipeline_schema is not None:
-        header["L0SCHEMA"] = (str(pipeline_schema), "Level 0.5 output/database schema")
-    return header
+    status = "PROVISIONAL" if "PROVISIONAL" in statuses else "VALIDATED"
+    header["RELSTAT"] = (status, "Product maturity")

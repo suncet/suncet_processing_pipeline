@@ -1,8 +1,22 @@
 # SunCET processing-pipeline release checklist
 
-This checklist separates a software release from the Level 0.5 processing
-schema. For the first formal release, the repository `version` is `1.0.0` and
-`structure.version_pipeline` is `2.0.2`.
+## Versioning Level 0.5 changes
+
+- Ship changes to Level 0.5 decoding, validation, reconstruction or decoder
+  defaults under a new pipeline software version. Group related changes in a
+  tested release. Record the changes in the changelog and update the repository
+  `version` before building the distribution for operational deployment.
+- Record the exact source revision for development builds. Verify that the
+  deployed package matches the release artifact, including the Level 0.5
+  processor and its configuration. Document any local overrides.
+- Check database compatibility separately. The internal
+  `structure.version_pipeline` selects the DuckDB filename and guards against
+  combining incompatible decoded records. Follow the Level 0.5 version rules
+  in the [README](../README.md). A database version change alone does not
+  identify the software that produced the data.
+- Record the software version, database version and decoder versions used
+  for the release regression. For example, the first release shipped software
+  `1.0.0` with database version `2.0.2`.
 
 ## Automated gates
 
@@ -57,4 +71,5 @@ explained and reviewed.
   generated private data, and secrets.
 - Ensure `CHANGELOG.md` describes the shipped behavior and known limitations.
 - Commit from a clean worktree, push, wait for required CI checks, create signed
-  tag `v1.0.0`, and publish matching GitHub release notes.
+  tag `v<version>` matching the repository release version, and publish matching
+  GitHub release notes.

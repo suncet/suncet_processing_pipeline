@@ -6,7 +6,48 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-29
+
+### Added
+
+* Daily SatNOGS and UHF collection, automated metadata pulls and product
+  delivery, and separation of incremental ledgers for custom ingest prefixes.
+* Support for the native CSIE grid in provisional Level 2 processing.
+  New Level 1–3 test products use data release 0.2.0 to distinguish the
+  reviewed metadata contract from 0.1.0. Existing products remain unchanged.
+
+### Fixed
+
+* Count CSIE JPEG-LS chunks from one and order Hydra UHF deliveries
+  chronologically.
+
+### Migration and verification
+
+* Install both 1.0.4 metadata exports before starting fresh runs. Preserve
+  older metadata and run snapshots. Use separate 2.0.7 telemetry databases.
+  The decoder defaults are bus 2.0.7, CSIE 1.1.11 and Dual SPS 6.09.
+* Read software identity from PIPEVRSN on new files. See
+  [the legacy mapping](docs/DATA_PRODUCT_VERSIONING.md#reading-older-files)
+  when processing historical science headers. Provisional fields SWVERS,
+  PIPEVERS, L0SCHEMA, RELHASH, PROCSTAT, PSFAXIS and L1BYPASS are retired.
+* The three release captures reproduced all seven reference image hashes.
+  The candidate and v1.0.0 both recovered 31 X-band images and one UHF
+  image with identical pixels. The earlier golden summary lists 30 X-band
+  images. Both builds also recover 165 APID 70 packets absent from that
+  historical hardline summary. The new Dual SPS checksum path additionally
+  accepted 6,650 APID 35 packets. No checksum bypass was used.
+* APID 35 engineering interpretation remains provisional. Level 1 detector
+  and radiometric calibration and Level 3 geometry await flight data.
+  Level 2 calibration is provisional. Level 4 tracking requires a known
+  event window.
+
 ### Changed
+
+* Write the software release to PIPEVRSN on new images. Retain DATAVERS for
+  the science release and use RELSTAT for maturity. Preserve release hashes
+  in run provenance and the PSF grid-to-axis mapping in calibration manifests.
+  Retain calibration filenames in FITS and retire the separate Level 1
+  bypass flag. Existing product headers are unchanged.
 
 * Default to bus FSW/CTDB 2.0.7 with the same packet definitions and decoders
   as 2.0.6. Advance the Level 0.5 database version to 2.0.7 for test-phase

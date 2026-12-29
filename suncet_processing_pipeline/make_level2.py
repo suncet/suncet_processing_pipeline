@@ -199,6 +199,11 @@ class Level2:
             "product_stage": "level2_psf_deconvolution",
             "correction_factor": float(self.correction_factor),
             "psf_grid_policy": {
+                "axis_by_psfgrid": {
+                    "752x1000": "MODEL",
+                    "1000x752": "TRANSPOSE",
+                    "750x1000": "MODEL",
+                },
                 "default_rows_columns": [752, 1000],
                 "native_readout_rows_columns": [1000, 752],
                 "native_mapping": "transpose both model PSFs; preserve image pixels",
@@ -545,11 +550,9 @@ class Level2:
             header.remove(key, ignore_missing=True, remove_all=True)
         self._normalize_inherited_metadata_types(header)
 
-        pipeline_version = str(self.config.version).removeprefix("v")
         header["TITLE"] = ("SunCET Level 2 Image", "A descriptive name of the data")
         header["FILENAME"] = (output_file.name, "Filename of this product")
         header["LEVEL"] = (2, "Data processing level number")
-        header["PIPEVRSN"] = (f"v{pipeline_version}", "Processing pipeline version")
         header["DATE"] = (
             datetime.now(timezone.utc)
             .isoformat(timespec="milliseconds")
@@ -557,14 +560,9 @@ class Level2:
             "File generation time in UTC",
         )
         header["ORIGIN"] = ("JHU/APL", "Institution responsible for this product")
-        header["PROCSTAT"] = (self.product_status, "Processing maturity")
-        stamp_data_release(header, pipeline_schema=self.config.version)
+        stamp_data_release(header, product_status=self.product_status)
         header["DECONV"] = (True, "PSF deconvolution applied")
         header["PSFGRID"] = (f"{data.shape[0]}x{data.shape[1]}", "PSF array rows x columns")
-        header["PSFAXIS"] = (
-            "TRANSPOSE" if data.shape == (1000, 752) else "MODEL",
-            "Provisional model-to-image PSF axis mapping",
-        )
         header["DECONVCF"] = (
             self.correction_factor,
             "Deconvolution correction factor",
@@ -584,7 +582,7 @@ class Level2:
         )
         header["CALPSF"] = (
             calibration_manifest_name,
-            "PSF calibration manifest filename",
+            "PSF manifest",
         )
         calibration_identifier = Path(calibration_manifest_name).stem.removeprefix(
             "level2_psf_calibration_"
@@ -600,10 +598,6 @@ class Level2:
         header["SYNTHET"] = (
             synthetic_bypass or upstream_synthetic,
             "Synthetic input product",
-        )
-        header["L1BYPASS"] = (
-            synthetic_bypass,
-            "Level 1 stage explicitly bypassed",
         )
         header["L0PARENT"] = (input_file.name, "Immediate parent product filename")
         header["IMAGEW"] = (int(data.shape[1]), "Image width in pixels")
@@ -755,7 +749,7 @@ def _get_parser():
     parser.add_argument(
         "--product-status",
         default="PROVISIONAL",
-        help="Value written to FITS PROCSTAT (default: PROVISIONAL)",
+        help="Stage maturity used for RELSTAT (default: PROVISIONAL)",
     )
     parser.add_argument(
         "--metadata-definition-file",

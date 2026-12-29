@@ -37,6 +37,7 @@ from pathlib import Path
 import numpy as np
 
 from suncet_processing_pipeline.config_parser import Config
+from suncet_processing_pipeline.product_version import stamp_pipeline_version
 from suncet_processing_pipeline.dsps_checksum import (
     DSPS_CHECKSUM_ALGORITHM,
     DSPSChecksumLayout,
@@ -3920,6 +3921,7 @@ def _write_csie_fits(
     path.parent.mkdir(parents=True, exist_ok=True)
     hdu = fits.PrimaryHDU(np.asanyarray(image, dtype=np.uint16))
     header = hdu.header
+    stamp_pipeline_version(header)
     header["LEVEL"] = (0.5, "SunCET processing level")
     header["BUNIT"] = ("DN", "Primary-array units")
     header["IMAGEID"] = int(image_id)

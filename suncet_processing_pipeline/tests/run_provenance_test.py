@@ -60,6 +60,7 @@ def test_successful_processing_manifest_records_inputs_outputs_and_redaction(
 
     payload = json.loads(provenance.manifest_path.read_text(encoding="utf-8"))
     assert payload["schema_version"] == 1
+    assert payload["release"] == run_provenance.release_provenance()
     assert payload["status"] == "succeeded"
     assert payload["error"] is None
     assert payload["git"]["commit"] == "a" * 40

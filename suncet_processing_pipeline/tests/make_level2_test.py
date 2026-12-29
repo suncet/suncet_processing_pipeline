@@ -6,7 +6,7 @@ from astropy.io import fits
 import numpy as np
 import pytest
 
-from .. import make_level2, metadata_managers
+from .. import __version__, make_level2, metadata_managers
 
 
 DEFINITION_COLUMNS = (
@@ -194,15 +194,16 @@ def test_provisional_synthetic_handoff_header_and_checksums(tmp_path, monkeypatc
         assert header["LEVEL"] == 2
         assert header["TITLE"] == "SunCET Level 2 Image"
         assert header["FILENAME"] == output_path.name
-        assert header["PIPEVRSN"] == "v2.0.0"
-        assert header["PROCSTAT"] == "PROVISIONAL"
+        assert header["PIPEVRSN"] == __version__
+        assert header["RELSTAT"] == "PROVISIONAL"
+        assert "PROCSTAT" not in header
         assert header["TIMESYS"] == "UTC"
         assert "UTC" in header.comments["TIMESYS"]
         assert "UTC" in header.comments["DATE-BEG"]
         assert "UTC" in header.comments["DATE-OBS"]
         assert "UTC" in header.comments["DATE-END"]
         assert header["SYNTHET"] is True
-        assert header["L1BYPASS"] is True
+        assert "L1BYPASS" not in header
         assert header["L0PARENT"] == input_path.name
         assert header["TELAPSE"] == 15.0
         assert header["IMAGEW"] == 1000
@@ -295,7 +296,7 @@ def test_level1_data_is_used_without_crude_recalibration(tmp_path, monkeypatch):
     np.testing.assert_array_equal(observed["data"], input_data)
     with fits.open(output_path) as hdul:
         assert hdul[0].header["SYNTHET"] is True
-        assert hdul[0].header["L1BYPASS"] is False
+        assert "L1BYPASS" not in hdul[0].header
 
 
 def test_level2_prepares_deconvolution_once_per_directory_run(
@@ -544,5 +545,8 @@ def test_supported_detector_grids_preserve_pixels_and_metadata(tmp_path, monkeyp
     with fits.open(output, checksum=True) as hdul:
         np.testing.assert_array_equal(hdul[0].data, original)
         assert hdul[0].header['PSFGRID'] == f'{shape[0]}x{shape[1]}'
-        assert hdul[0].header['PSFAXIS'] == ('TRANSPOSE' if shape == (1000, 752) else 'MODEL')
+        assert 'PSFAXIS' not in hdul[0].header
+        manifest = json.loads((output.parent / hdul[0].header['CALPSF']).read_text())
+        axes = manifest['psf_grid_policy']['axis_by_psfgrid']
+        assert axes[hdul[0].header['PSFGRID']] == ('TRANSPOSE' if shape == (1000, 752) else 'MODEL')
         assert hdul[0].verify_checksum() == 1

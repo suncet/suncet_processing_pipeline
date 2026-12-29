@@ -28,7 +28,7 @@ released/deployed service or a maintained upstream fork.
 
 ## Release scope and versioning
 
-Release `1.0.0` covers the operational Level 0.5 pipeline: checksum-validated
+Release `1.1.0` covers the operational Level 0.5 pipeline: checksum-validated
 X-band, UHF/Hydra, and debug-hardline ingest; CTDB telemetry decoding; direct
 DuckDB storage; CSIE image reconstruction; incremental X-band operation; and
 processing provenance. The software release version comes from the repository
@@ -40,14 +40,19 @@ changes so the database records a single version set.
 Use the [flight software and decoder history](docs/FLIGHT_SOFTWARE_HISTORY.md)
 to choose CTDB versions for historical captures.
 
-Published Level 1–3 test products use a separate data-processing release,
-configured centrally in `config_files/data_release.json` (currently `0.1.0`,
-provisional). FITS `DATAVERS`, `SWVERS`, and `L0SCHEMA` distinguish the data
-release, software release, and decoded-output schema. See the
+For fresh runs install both metadata 1.0.4 CSV exports under
+`$suncet_data/metadata/`. Keep older exports and run snapshots for replay.
+See the [release notes](CHANGELOG.md) for migration details.
+
+New Level 1–3 test products use a separate data-processing release,
+configured centrally in `config_files/data_release.json` (currently `0.2.0`,
+provisional). New FITS headers record the software release in `PIPEVRSN`
+and the science processing release in `DATAVERS`. The run manifest retains
+the database version and release manifest hash. See the
 [data-product version policy](docs/DATA_PRODUCT_VERSIONING.md) for release bumps,
 publication naming, and the separate metadata, calibration, and CTDB versions.
 
-Later science levels are not part of the production-ready `1.0.0` claim. Level
+Later science levels are not part of the production-ready `1.1.0` claim. Level
 1 remains incomplete because its detector and radiometric corrections require
 the first real solar calibration data. Level 2 deconvolution and Level 4 CME
 tracking have tested provisional implementations. Level 3 likewise awaits real
@@ -452,7 +457,7 @@ $ pytest -v
 
 | Level | Intended product | Current status |
 | --- | --- | --- |
-| 0.5 | Raw images with metadata in headers; decoded telemetry in DuckDB | Operational `1.0.0` release scope |
+| 0.5 | Raw images with metadata in headers; decoded telemetry in DuckDB | Operational `1.1.0` release scope |
 | 1 | Images with detector/radiometric corrections such as dark and flat field | Incomplete pending first real solar calibration data |
 | 2 | Images with point-spread-function deconvolution | Provisional implementation tested with synthetic/calibration fixtures |
 | 3 | Images with fine rotation, solar-north alignment, and sun-centering | Corrections await real solar data needed to measure residual recentering/rotation; benchmark pass-through only |

@@ -216,8 +216,7 @@ class BenchmarkLevel3PassThrough:
                 str(self._generated_at()),
                 "File generation time in UTC",
             )
-            header["PROCSTAT"] = (self.product_status, "Processing maturity")
-            stamp_data_release(header)
+            stamp_data_release(header, product_status=self.product_status)
             header["L2PARENT"] = input_file.name
             header["BMRKONLY"] = (True, "Benchmark-only Level 3 adapter")
             header["L3PASS"] = (True, "Level 3 array passed through unchanged")
@@ -315,7 +314,7 @@ def _get_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--product-status",
         default="PROVISIONAL",
-        help="FITS PROCSTAT value (default: PROVISIONAL)",
+        help="Stage maturity used for RELSTAT (default: PROVISIONAL)",
     )
     parser.add_argument(
         "--overwrite",

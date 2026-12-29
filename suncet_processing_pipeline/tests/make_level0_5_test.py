@@ -1120,7 +1120,12 @@ def test_csie_fits_uses_spreadsheet_names_and_omits_spares(tmp_path):
         engineering_units_applied=True,
     )
 
+    from suncet_processing_pipeline import __version__
+
     header = fits.getheader(output)
+    assert header["PIPEVRSN"] == __version__
+    assert "L0SCHEMA" not in header
+    assert "SWVERS" not in header
     assert header["LEVEL"] == 0.5
     assert header["BUNIT"] == "DN"
     assert header["IMGCTR"] == 4360

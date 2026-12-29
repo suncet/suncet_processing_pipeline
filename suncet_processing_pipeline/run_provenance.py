@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Iterable, Mapping, Sequence
 
 from suncet_processing_pipeline.data_paths import get_data_root
+from suncet_processing_pipeline.product_version import release_provenance
 
 
 SCHEMA_VERSION = 1
@@ -399,6 +400,7 @@ class ProcessingRunProvenance:
                 Path(config_path) if config_path is not None else None
             ),
             "resolved_configuration": _json_safe(resolved_config or {}),
+            "release": release_provenance(),
             "git": git_snapshot,
             "system": _system_snapshot(),
             "packages": _installed_packages(),

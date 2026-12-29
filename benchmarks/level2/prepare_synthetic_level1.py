@@ -27,6 +27,7 @@ from suncet_processing_pipeline.make_level1 import (
     normalize_to_dn_per_second,
 )
 from suncet_processing_pipeline import metadata_managers
+from suncet_processing_pipeline.product_version import stamp_data_release
 
 
 def _sha256(path: Path) -> str:
@@ -255,11 +256,7 @@ def prepare_level1(
     header["FILENAME"] = (output_path.name, "Filename of this product")
     header["LEVEL"] = (1.0, "Data processing level number")
     header["BUNIT"] = ("DN/s", "Primary-array units")
-    header["PIPEVRSN"] = (
-        f"v{str(pipeline_version).removeprefix('v')}",
-        "Processing pipeline version",
-    )
-    header["PROCSTAT"] = ("PROVISIONAL", "Processing maturity")
+    stamp_data_release(header, product_status="PROVISIONAL")
     header["SYNTHET"] = (True, "Synthetic input product")
     header["L0PARENT"] = (input_path.name, "Immediate parent product filename")
     header["DATE"] = (_utc_now(), "File generation time in UTC")

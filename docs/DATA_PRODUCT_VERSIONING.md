@@ -3,8 +3,10 @@
 ## One version for a processing release
 
 `suncet_processing_pipeline/config_files/data_release.json` is the authoritative,
-packaged declaration of the current data-processing release. Its initial version
-is **0.1.0**, explicitly **PROVISIONAL**. This release covers preflight Level 1–3
+packaged declaration of the current data-processing release. Version **0.2.0** remains
+**PROVISIONAL**. It distinguishes metadata 1.0.4 and the revised FITS
+contract from the original 0.1.0 products. Historical files retain their
+original data versions. This release covers preflight Level 1–3
 test products; it does not establish production Level 3 calibration or change
 the version of existing raw telemetry databases.
 
@@ -52,9 +54,9 @@ the science products `1.0.0`.
 | Identity | Authority | Meaning |
 | --- | --- | --- |
 | Data-processing release | `config_files/data_release.json` | Published product processing/calibration contract; FITS `DATAVERS` |
-| Software release | Repository `version` / installed package metadata | Software distribution; FITS `SWVERS` |
+| Software release | Repository `version` / installed package metadata | Software distribution; FITS `PIPEVRSN` |
 | Exact implementation | Git commit, dirty-state indicator, source hashes | Reproducible implementation used for a run |
-| Level 0.5/database schema | INI `structure.version_pipeline` | Existing decoded output/database compatibility; FITS `L0SCHEMA` |
+| Level 0.5/database schema | INI `structure.version_pipeline` | Decoded output compatibility recorded in run provenance |
 | Decoder definitions | `version_bus`, `version_csie`, `version_dsps` plus private hashes | Independent spacecraft/subsystem CTDB versions |
 | Metadata contract | Versioned FITS/NetCDF definition filenames and hashes | Required fields, types, meanings, and cumulative processing levels |
 | Calibration set | Versioned manifest and component hashes | Actual calibration inputs used for a run |
@@ -63,9 +65,14 @@ the science products `1.0.0`.
 the software version and is not independently overridden in each host INI.
 Processing provenance includes it alongside the existing component versions.
 
-Level 1, Level 2, and the benchmark Level 3 writer stamp `DATAVERS`, `SWVERS`,
-`RELSTAT`, and `RELHASH`; `RELHASH` hashes the exact release manifest. Level 2
-output filenames now use the data-processing version. Level 1's intermediate
+The Level 0.5 image writer and subsequent image stages use `PIPEVRSN` for
+the package release. Level 1, Level 2 and the benchmark Level 3 writer also
+stamp `DATAVERS` and `RELSTAT`. A provisional release, stage or inherited
+status keeps the product provisional. The run manifest records the SHA-256
+digest of the packaged release definition in `release.release_manifest_sha256`.
+Record upstream versions separately when combining previously processed products.
+
+Level 2 output filenames now use the data-processing version. Level 1's intermediate
 local basename remains unchanged for compatibility; publication must assign a
 filename/directory bearing the data release. The Level 3 benchmark remains
 explicitly named and flagged as a pass-through, never a production algorithm.
@@ -78,12 +85,15 @@ FITS/JSON/JP2 companions, and a lossless landscape rotation. `PKGREV` and the
 packaging provenance distinguish this revision. This explicit test exception
 does not change the immutable-release policy for accepted science releases.
 
-Legacy `PIPEVRSN`/`PIPEVERS` values retain their existing schema-version meaning
-for now. Consumers should use the explicit fields above rather than reinterpret
-historical headers. The extra version fields are extensions pending their
-addition to a future metadata-sheet export; the existing immutable CSV is not
-silently edited. Level 4 and operational Level 0.5 naming are not migrated by
-this initial Level 1–3 test-release policy.
+### Reading older files
+
+Existing files retain their original headers. Earlier writers stored the
+database compatibility version in `PIPEVERS` or `PIPEVRSN`. For those products
+use `SWVERS` when present or consult the original run manifest. Do not infer
+the software release from a historical `PIPEVRSN` value alone. New writers
+remove duplicate legacy version cards when producing a new output. The
+database version stays in the resolved configuration. Reprocessing must
+follow the release policy above before public products are replaced.
 
 ## Dual-SPS mission-history delivery contract
 

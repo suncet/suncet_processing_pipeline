@@ -533,9 +533,8 @@ class Level1:
 
             header["LEVEL"] = (1.0, "SunCET processing level")
             header["BUNIT"] = ("DN / s", "Primary-array units")
-            header["PIPEVERS"] = (str(self.config.version_pipeline), "Pipeline version")
             header["L1STATUS"] = ("PROVISIONAL", "First-light calibration remains pending")
-            stamp_data_release(header, pipeline_schema=self.config.version_pipeline)
+            stamp_data_release(header, product_status="PROVISIONAL")
             header["EXPNORM"] = (True, "DN normalized by effective exposure")
             if csie_metadata_indicates_composite(metadata):
                 header["EXPMASK"] = ("ICM_CIRCLE", "Inner/outer exposure mask")

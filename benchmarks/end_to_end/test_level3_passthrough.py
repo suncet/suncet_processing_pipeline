@@ -134,7 +134,8 @@ def test_directory_run_is_sorted_and_preserves_array_wcs_and_checksums(tmp_path)
             assert header["BITPIX"] == -32
             assert header["LEVEL"] == 3
             assert header["L2PARENT"] == parent_name
-            assert header["PROCSTAT"] == "PROVISIONAL"
+            assert header["RELSTAT"] == "PROVISIONAL"
+            assert "PROCSTAT" not in header
             assert header["BMRKONLY"] is True
             assert header["L3PASS"] is True
             assert header["L3GEOM"] is False

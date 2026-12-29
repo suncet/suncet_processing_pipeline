@@ -21,6 +21,9 @@ def test_active_metadata_filenames_share_the_code_pinned_version():
         encoding="utf-8",
     )
 
+    from ..product_version import data_release
+
+    assert data_release()["metadata_definition"] == FITS_SOURCE_FILENAME
     assert config["structure"]["base_metadata_filename"] == FITS_SOURCE_FILENAME
     assert FITS_SOURCE_FILENAME == (
         f"suncet_metadata_definition_v{METADATA_VERSION}-FITS.csv"
@@ -41,7 +44,7 @@ def test_run_metadata_snapshot_is_versioned_and_checksum_guarded(tmp_path):
 
     manifest = snapshot_metadata_for_run(run, data_root=data_root)
 
-    assert manifest["metadata_version"] == "1.0.4dev"
+    assert manifest["metadata_version"] == "1.0.4"
     assert verify_run_metadata_snapshot(run) == json.loads(
         (run / "metadata_snapshot.json").read_text()
     )
